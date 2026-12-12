@@ -41,7 +41,8 @@ def read(source, name):
 def load(source):
     """(datums, xy, niveaus, namen, ouders). `niveaus` heeft per beurt het gebied per niveau (L0 tot L4 en de
     getekende gebieden), -1 als de beurt op dat niveau in geen gebied ligt."""
-    rows = csv.reader(io.TextIOWrapper(gzip.open(io.BytesIO(read(source, "kaart-beurten.csv.gz"))), encoding="utf-8"))
+    text = gzip.decompress(read(source, "kaart-beurten.csv.gz")).decode("utf-8")
+    rows = csv.reader(io.StringIO(text))
     next(rows)
     table = list(rows)
     dates = [row[0] for row in table]
