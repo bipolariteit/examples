@@ -22,14 +22,14 @@ import io
 import json
 import urllib.request
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 CAP_SECONDS = 180 * 60
 MIN_HOURS = 10
 MIN_HOURS_MEMBERS = 5
-LONGEST_SHOWN = 10
-MEMBERS_SHOWN = 10
+WINDOW = timedelta(minutes=5)
+LEAD_SECONDS = 15
 RESET_EVENTS = ("suspended", "debate_part_start", "debate_start")
 
 
@@ -42,9 +42,11 @@ def read(source, name):
 
 
 def measure(events, group):
-    """Spreektijd (seconden) en aantal interrupties per persoons-id uit `group`, en de beurten aan een stuk."""
+    """Spreektijd (seconden), aantal interrupties en tijdstippen daarvan per persoons-id uit `group`, en de beurten
+    aan een stuk."""
     speaking = defaultdict(float)
     interrupted = Counter()
+    interruptions_at = defaultdict(list)
     stretches = []
     current = None
     for index, event in enumerate(events):
@@ -61,11 +63,24 @@ def measure(events, group):
             current = person
         if kind == "interrupter" and current in group:
             interrupted[current] += 1
+            interruptions_at[current].append(event["moment"])
         if kind != "chairman" and person in group:
             speaking[person] += seconds
             if kind == "speaker":
                 stretches.append((seconds, person, event["moment"]))
-    return speaking, interrupted, stretches
+    return speaking, interrupted, stretches, interruptions_at
+
+
+def busiest_window(moments):
+    """(aantal, begintijd) van het venster van vijf minuten met de meeste interrupties."""
+    best = (0, None)
+    first = 0
+    for index, moment in enumerate(moments):
+        while moment - moments[first] > WINDOW:
+            first += 1
+        if index - first + 1 > best[0]:
+            best = (index - first + 1, moments[first])
+    return best
 
 
 def load(source):
@@ -83,15 +98,43 @@ def load(source):
     return debates, events
 
 
+def fragment(debates, key, moment, seconds_before=0, **extra):
+    """Een fragment van een debat met een link naar de videospeler van de site."""
+    start = debates[key]["video_start"]
+    offset = max(0, int((moment - datetime.fromisoformat(start)).total_seconds()) - seconds_before) if start else None
+    return {
+        "datum": debates[key]["datum"],
+        "soort": debates[key]["soort"],
+        "onderwerp": debates[key]["onderwerp"],
+        "video": f"/debatten/videospeler/?id={key}" + (f"&t={offset}" if offset is not None else ""),
+        **extra,
+    }
+
+
+def keep(store, name, key, seconds, moment):
+    """Houdt per naam de langste beurt aan een stuk over alle debatten bij."""
+    if name not in store or seconds > store[name][0]:
+        store[name] = (seconds, key, moment)
+
+
+def keep_busiest(store, name, key, moments):
+    """Houdt per naam het drukste venster van vijf minuten over alle debatten bij."""
+    count, started = busiest_window(moments) if moments else (0, None)
+    if count > store.get(name, (0,))[0]:
+        store[name] = (count, key, started)
+
+
 def analyse(debates, events):
-    """De lijsten van het jaaroverzicht: bewindslieden, Kamerleden en de langste beurten."""
+    """De lijsten van het jaaroverzicht: bewindslieden en Kamerleden, elk met het drukste moment van vijf
+    minuten en de langste beurt aan een stuk als fragment."""
     hours = defaultdict(float)
     interrupted = Counter()
     titles = defaultdict(Counter)
     member_hours = defaultdict(float)
     member_interrupted = Counter()
     member_party = defaultdict(Counter)
-    longest = {}  # naam -> (seconden, debat, begintijd)
+    longest, busiest = {}, {}
+    member_longest, member_busiest = {}, {}
     for key, rows in events.items():
         names = {row["persoon"]: row["naam"] for row in rows if row["naam"]}
         ministers = {row["persoon"] for row in rows if row["rol"] == "bewindspersoon"}
@@ -101,17 +144,26 @@ def analyse(debates, events):
                 titles[row["naam"]][row["functie"]] += 1
             if row["rol"] == "kamerlid" and row["partij"]:
                 member_party[row["naam"]][row["partij"]] += 1
-        speaking, interruptions, stretches = measure(rows, ministers)
-        member_speaking, member_interruptions, _ = measure(rows, members)
-        for person, seconds in member_speaking.items():
-            member_hours[names[person]] += seconds / 3600
-            member_interrupted[names[person]] += member_interruptions[person]
-        for person, seconds in speaking.items():
-            hours[names[person]] += seconds / 3600
-            interrupted[names[person]] += interruptions[person]
-        for seconds, person, moment in stretches:
-            if names[person] not in longest or seconds > longest[names[person]][0]:
-                longest[names[person]] = (seconds, key, moment)
+        for group, total, count, long_store, busy_store in (
+            (ministers, hours, interrupted, longest, busiest),
+            (members, member_hours, member_interrupted, member_longest, member_busiest),
+        ):
+            speaking, interruptions, stretches, moments = measure(rows, group)
+            for person, seconds in speaking.items():
+                total[names[person]] += seconds / 3600
+                count[names[person]] += interruptions[person]
+                keep_busiest(busy_store, names[person], key, moments.get(person, []))
+            for seconds, person, moment in stretches:
+                keep(long_store, names[person], key, seconds, moment)
+
+    def quiet(store, name):
+        seconds, key, moment = store[name]
+        return fragment(debates, key, moment, minuten=round(seconds / 60, 1))
+
+    def busy(store, name):
+        count, key, moment = store[name]
+        return fragment(debates, key, moment, LEAD_SECONDS, interrupties=count, venster_minuten=5)
+
     ministers_out = []
     dropped = []
     for name, total in hours.items():
@@ -126,26 +178,11 @@ def analyse(debates, events):
                 "uren": round(total, 1),
                 "interrupties": count,
                 "seconden_tussen": round(total * 3600 / count) if count else None,
+                "druk": busy(busiest, name) if name in busiest else None,
+                "rustig": quiet(longest, name),
             }
         )
     ministers_out.sort(key=lambda person: (person["seconden_tussen"] or 10**9, person["naam"]))
-    stretches_out = []
-    for name, (seconds, key, moment) in longest.items():
-        if hours[name] < MIN_HOURS:
-            continue
-        start = debates[key]["video_start"]
-        offset = max(0, int((moment - datetime.fromisoformat(start)).total_seconds())) if start else None
-        stretches_out.append(
-            {
-                "naam": name,
-                "minuten": round(seconds / 60, 1),
-                "datum": debates[key]["datum"],
-                "soort": debates[key]["soort"],
-                "onderwerp": debates[key]["onderwerp"],
-                "video": f"/debatten/videospeler/?id={key}" + (f"&t={offset}" if offset is not None else ""),
-            }
-        )
-    stretches_out.sort(key=lambda item: -item["minuten"])
     members_out = []
     for name, total in member_hours.items():
         count = member_interrupted[name]
@@ -158,14 +195,15 @@ def analyse(debates, events):
                     "uren": round(total, 1),
                     "interrupties": count,
                     "seconden_tussen": round(total * 3600 / count),
+                    "druk": busy(member_busiest, name) if name in member_busiest else None,
+                    "rustig": quiet(member_longest, name),
                 }
             )
     members_out.sort(key=lambda person: (person["seconden_tussen"], person["naam"]))
     dropped.sort(reverse=True)
     return {
         "bewindslieden": ministers_out,
-        "langste_beurten": stretches_out[:LONGEST_SHOWN],
-        "kamerleden": members_out[:MEMBERS_SHOWN],
+        "kamerleden": members_out,
         "uitvallers": {"aantal": len(dropped), "namen": [name for _, name in dropped]},
     }
 
@@ -184,12 +222,14 @@ def main():
     print("Het vaakst onderbroken bewindslieden (om de zoveel seconden):")
     for person in result["bewindslieden"][:5]:
         print(f"  {person['naam']}: {person['seconden_tussen']} s ({person['uren']} uur)")
-    print("Langste beurten:")
-    for item in result["langste_beurten"][:5]:
-        print(f"  {item['naam']}: {item['minuten']} min, {item['soort']} {item['datum']}")
     print("Het vaakst onderbroken Kamerleden:")
     for person in result["kamerleden"][:5]:
         print(f"  {person['naam']} ({person['partij']}): {person['seconden_tussen']} s ({person['uren']} uur)")
+        print(f"    {person['druk']['interrupties']} interrupties in 5 minuten: {person['druk']['video']}")
+    print("Het minst onderbroken Kamerleden:")
+    for person in result["kamerleden"][:-6:-1]:
+        print(f"  {person['naam']} ({person['partij']}): {person['seconden_tussen']} s ({person['uren']} uur)")
+        print(f"    {person['rustig']['minuten']} minuten zonder interrupties: {person['rustig']['video']}")
 
 
 if __name__ == "__main__":
