@@ -15,6 +15,7 @@ De scripts staan in `jaaroverzicht-2026/`, per onderdeel van het
 | [`opvallend`](jaaroverzicht-2026/opvallend) | Opvallend in 2026 en Uit beeld: de plekken op de plenaire kaart waar veel vaker of veel minder over gesproken is dan verwacht | `pieken.py` | `kaart-beurten.csv.gz`, `kaart-gebieden.json` |
 | [`cliches`](jaaroverzicht-2026/cliches) | Populaire en opkomende clichés | `cliches.py` | `cliches-beurten.csv.gz`, `beurten-per-jaar.json` |
 | [`klok`](jaaroverzicht-2026/klok) | Op welke uren wordt er gedebatteerd: het debatuur per uur van de dag, plenair en in commissies | `klok.py` | `debatten-tijden.csv` |
+| [`debatuur`](jaaroverzicht-2026/debatuur) | Waar gaan de uren debat heen: debatvorm, beleidsterrein en wie er sprak | `debatuur.py` | `debatuur-verdeling.csv` |
 | [`kanten`](jaaroverzicht-2026/kanten) | Hoe bipolair was het debat: noemen partijen bijna altijd voor of bijna altijd tegen | `kanten.py` | `kanten-argumenten.json` |
 | [`onderbrekingen`](jaaroverzicht-2026/onderbrekingen) | Wie wordt het meest onderbroken: bewindslieden en Kamerleden, met een fragment per naam | `onderbrekingen.py` | `microfoon-debatten.csv`, `microfoon-gebeurtenissen.csv.gz` |
 
