@@ -4,7 +4,7 @@ Narekenen van "Waar gaan de uren debat heen" van het jaaroverzicht van bipolarit
 Leest alleen openbare data (debatuur-verdeling.csv uit bipolariteit-data, map `jaaroverzicht/`): per debat, of per termijn bij een
 plenair debat, de debatvorm, de termijn, het beleidsterrein, de uren en het aandeel spreektijd van Kamerleden, bewindslieden en voorzitter.
 Het sankey telt die uren op in vier lagen: debatvorm, termijn (bij plenaire debatten; anders Geen termijnen),
-beleidsterrein (de grootste acht, de rest als Overig) en wie er sprak.
+beleidsterrein (elk terrein een eigen knoop, Overig alleen wat de Kamer zelf zo labelt) en wie er sprak.
 
 Gebruik:
     python debatuur.py --data ../../../data/export/gepubliceerd/jaaroverzicht
@@ -19,8 +19,6 @@ import json
 import urllib.request
 from pathlib import Path
 
-TOP_AREAS = 8
-OTHER = "Overig"
 SPEAKERS = ("Kamerleden", "Bewindslieden", "Voorzitter")
 
 
@@ -32,19 +30,14 @@ def read(source, name):
     return (Path(source) / name).read_text(encoding="utf-8")
 
 
-def flows(rows, top=TOP_AREAS):
+def flows(rows):
     """De stromen van het sankey in uren: debatvorm -> termijn -> beleidsterrein -> wie sprak."""
-    by_area = collections.Counter()
-    for row in rows:
-        by_area[row["terrein"]] += float(row["uren"])
-    named = [area for area, _ in by_area.most_common() if area != OTHER]
-    kept = set(sorted(named, key=lambda area: -by_area[area])[:top])
     form_term = collections.Counter()
     term_area = collections.Counter()
     area_speaker = collections.Counter()
     for row in rows:
         hours = float(row["uren"])
-        area = row["terrein"] if row["terrein"] in kept else OTHER
+        area = row["terrein"]
         form_term[(row["vorm"], row["termijn"])] += hours
         term_area[(row["termijn"], area)] += hours
         shares = [row["aandeel_kamerleden"], row["aandeel_bewindslieden"], row["aandeel_voorzitter"]]

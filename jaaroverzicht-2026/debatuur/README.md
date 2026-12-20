@@ -21,7 +21,7 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
    kabinet, eerste, tweede en latere termijn) is verdeeld in zijn termijnen; wat buiten de termijnen valt, zoals
    een schorsing, staat bij Buiten de termijnen. Overige debatten staan bij Geen termijnen.
 4. Het beleidsterrein is dat van de Tweede Kamer bij het debat. Namen die voor hetzelfde onderwerp staan, zijn
-   samengevoegd. De grootste acht staan apart, de rest staat bij Overig.
+   samengevoegd. Elk terrein heeft een eigen knoop; Overig bevat alleen debatten die de Kamer zelf zo labelt.
 5. De uren van een debat, of van een termijn, zijn verdeeld naar de spreektijd die de microfoons van Debat Direct meten. Bij een
    debat zonder microfoontijden staan de uren bij Niet gemeten.
 
