@@ -1,2 +1,36 @@
 # examples
-Scripts that reproduce the numbers and lists in bipolariteit.org's posts from the public data
+
+Scripts waarmee de cijfers en lijsten van [bipolariteit.org](https://bipolariteit.org) zijn na te rekenen op de
+openbare data. Ze lezen alleen de map `jaaroverzicht/` van
+[bipolariteit-data](https://github.com/bipolariteit/bipolariteit-data), nooit de privédatabase, en bevatten geen
+tekst van de debatten. Elk script gebruikt alleen de standaardbibliotheek van Python 3.
+
+## Jaaroverzicht 2026: De staat van het parlement
+
+De scripts staan in `jaaroverzicht-2026/`, per onderdeel van het
+[rapport](https://bipolariteit.org/staat-van-het-parlement/2026/):
+
+| Map | Onderdeel van het rapport | Script | Invoer (in `jaaroverzicht/`) |
+|---|---|---|---|
+| [`opvallend`](jaaroverzicht-2026/opvallend) | Opvallend in 2026 en Uit beeld: de plekken op de plenaire kaart waar veel vaker of veel minder over gesproken is dan verwacht | `pieken.py` | `kaart-beurten.csv.gz`, `kaart-gebieden.json` |
+| [`cliches`](jaaroverzicht-2026/cliches) | Populaire en opkomende clichés | `cliches.py` | `cliches-beurten.csv.gz`, `beurten-per-jaar.json` |
+| [`klok`](jaaroverzicht-2026/klok) | Op welke uren wordt er gedebatteerd: het debatuur per uur van de dag, plenair en in commissies | `klok.py` | `debatten-tijden.csv` |
+| [`kanten`](jaaroverzicht-2026/kanten) | Hoe bipolair was het debat: noemen partijen bijna altijd voor of bijna altijd tegen | `kanten.py` | `kanten-argumenten.json` |
+| [`onderbrekingen`](jaaroverzicht-2026/onderbrekingen) | Wie wordt het meest onderbroken: bewindslieden en Kamerleden, met een fragment per naam | `onderbrekingen.py` | `microfoon-debatten.csv`, `microfoon-gebeurtenissen.csv.gz` |
+
+In elke map legt de `README.md` uit welke data nodig is, hoe de lijst is gekozen en welk deel niet na te rekenen
+is. Dat laatste is altijd hetzelfde deel: het zoeken in de tekst van de debatten en het labelen door een
+taalmodel gebeurt in de pijplijn van bipolariteit.org, omdat die tekst niet openbaar is. Alles daarna is hier na
+te rekenen.
+
+## Draaien
+
+Ga naar de map van een onderdeel en geef de openbare data mee, als map of als URL:
+
+```
+cd jaaroverzicht-2026/klok
+python klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+```
+
+Elk script schrijft een JSON-bestand met de lijsten en toont de eerste regels in de terminal. De uitkomst is
+dezelfde als op de site.
