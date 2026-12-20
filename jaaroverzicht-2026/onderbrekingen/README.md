@@ -1,0 +1,35 @@
+# Wie wordt het meest onderbroken
+
+Rekent de kaart "Wie wordt het meest onderbroken" van het jaaroverzicht
+(bipolariteit.org/staat-van-het-parlement/2026/) na: hoe vaak bewindslieden en Kamerleden werden onderbroken,
+uitgedrukt als "om de zoveel seconden", en de langste beurt van een bewindspersoon aan één stuk.
+
+## Data
+
+Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bipolariteit-data):
+
+- `microfoon-debatten.csv`: per debat van 2026 (plenair, vragenuur, interpellatie, commissiedebat,
+  wetgevingsoverleg, notaoverleg) de datum, soort, onderwerp en het begin van de video.
+- `microfoon-gebeurtenissen.csv.gz`: de microfoontijdlijn van Debat Direct: per gebeurtenis het tijdstip, het
+  type (`speaker`, `interrupter`, `chairman`, `suspended`, ...) en bij een bewindspersoon of Kamerlid de naam,
+  rol, partij en functie. Geen tekst.
+
+## Criterium
+
+1. Een beurt duurt tot de volgende gebeurtenis (volgende spreker, interruptie of voorzitter), hooguit drie uur.
+2. Een interruptie telt bij degene die op dat moment het woord heeft. Een pauze of nieuw debatdeel wist wie het
+   woord had.
+3. De spreektijd gedeeld door het aantal interrupties geeft het aantal seconden tussen twee interrupties.
+4. Per naam samengeteld, want één persoon kan meer persoons-id's hebben (bij een andere functie).
+5. Bewindslieden (minister of staatssecretaris) met minder dan 10 uur aan het woord vallen af en staan in
+   `uitvallers`. Bij de Kamerleden geldt 5 uur.
+6. De tijden komen uit de microfoontijdlijn en zijn dus een schatting: een beurt kan korter of langer zijn dan
+   de tijd tot de volgende gebeurtenis.
+
+## Draaien
+
+```
+python onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+```
+
+Nodig: alleen Python 3 (standaardbibliotheek). Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.
