@@ -1,14 +1,14 @@
 # Waar gaan de uren debat heen
 
 Rekent het sankey van het jaaroverzicht (bipolariteit.org/staat-van-het-parlement/2026/) na: de uren debat in
-2026 in drie lagen, van debatvorm via beleidsterrein naar wie er sprak.
+2026 in vier lagen, van debatvorm via termijn en beleidsterrein naar wie er sprak.
 
 ## Data
 
 Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bipolariteit-data):
 
-- `debatuur-verdeling.csv`: per debat de soort, de debatvorm, het beleidsterrein, de uren en het aandeel
-  spreektijd van Kamerleden, bewindslieden en voorzitter. Geen tekst, geen namen van sprekers.
+- `debatuur-verdeling.csv`: per debat, of per termijn bij een plenair debat, de soort, de debatvorm, de termijn,
+  het beleidsterrein, de uren en het aandeel spreektijd van Kamerleden, bewindslieden en voorzitter. Geen tekst, geen namen van sprekers.
 
 ## Criterium
 
@@ -17,9 +17,12 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 2. De debatvorm volgt uit de soort. Een plenair debat is een tweeminutendebat als het onderwerp eindigt op
    "(CD d.d. ...)", een debat over wetgeving of begroting als het onderwerp een wetsvoorstel, begroting of
    belastingplan noemt, en anders een overig plenair debat.
-3. Het beleidsterrein is dat van de Tweede Kamer bij het debat. Namen die voor hetzelfde onderwerp staan, zijn
+3. Een plenair debat of interpellatie met termijnen in het verslag (inbreng van de Kamer en antwoord van het
+   kabinet, eerste, tweede en latere termijn) is verdeeld in zijn termijnen; wat buiten de termijnen valt, zoals
+   een schorsing, staat bij Buiten de termijnen. Overige debatten staan bij Geen termijnen.
+4. Het beleidsterrein is dat van de Tweede Kamer bij het debat. Namen die voor hetzelfde onderwerp staan, zijn
    samengevoegd. De grootste acht staan apart, de rest staat bij Overig.
-4. De uren van een debat zijn verdeeld naar de spreektijd die de microfoons van Debat Direct meten. Bij een
+5. De uren van een debat, of van een termijn, zijn verdeeld naar de spreektijd die de microfoons van Debat Direct meten. Bij een
    debat zonder microfoontijden staan de uren bij Niet gemeten.
 
 ## Draaien

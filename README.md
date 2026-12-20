@@ -35,3 +35,8 @@ python klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data
 
 Elk script schrijft een JSON-bestand met de lijsten en toont de eerste regels in de terminal. De uitkomst is
 dezelfde als op de site.
+
+## Licentie
+
+De scripts zijn vrije software onder de [GNU GPLv3](LICENSE). De data in
+[bipolariteit-data](https://github.com/bipolariteit/bipolariteit-data) valt onder CC BY-SA 4.0.
