@@ -4,7 +4,7 @@ Narekenen van "Waar gaan de uren debat heen" van het jaaroverzicht van bipolarit
 Leest alleen openbare data (debatuur-verdeling.csv uit bipolariteit-data, map `jaaroverzicht/`): per debat, of per termijn bij een
 plenair debat, de debatvorm, de termijn, het beleidsterrein, de uren en het aandeel spreektijd van Kamerleden, bewindslieden en voorzitter.
 Het sankey telt die uren op in vier lagen: debatvorm, termijn (bij plenaire debatten; anders Geen termijnen),
-beleidsterrein (elk terrein een eigen knoop, Overig alleen wat de Kamer zelf zo labelt) en wie er sprak.
+wie er sprak en beleidsterrein (elk terrein een eigen knoop, Overig alleen wat de Kamer zelf zo labelt).
 
 Gebruik:
     python debatuur.py --data ../../../data/export/gepubliceerd/jaaroverzicht
@@ -31,23 +31,24 @@ def read(source, name):
 
 
 def flows(rows):
-    """De stromen van het sankey in uren: debatvorm -> termijn -> beleidsterrein -> wie sprak."""
+    """De stromen van het sankey in uren: debatvorm -> termijn -> wie sprak -> beleidsterrein."""
     form_term = collections.Counter()
-    term_area = collections.Counter()
-    area_speaker = collections.Counter()
+    term_speaker = collections.Counter()
+    speaker_area = collections.Counter()
     for row in rows:
         hours = float(row["uren"])
         area = row["terrein"]
         form_term[(row["vorm"], row["termijn"])] += hours
-        term_area[(row["termijn"], area)] += hours
         shares = [row["aandeel_kamerleden"], row["aandeel_bewindslieden"], row["aandeel_voorzitter"]]
         if shares[0] == "":
-            area_speaker[(area, "Niet gemeten")] += hours
+            term_speaker[(row["termijn"], "Niet gemeten")] += hours
+            speaker_area[("Niet gemeten", area)] += hours
             continue
         for name, share in zip(SPEAKERS, shares, strict=True):
-            area_speaker[(area, name)] += hours * float(share)
+            term_speaker[(row["termijn"], name)] += hours * float(share)
+            speaker_area[(name, area)] += hours * float(share)
     links = []
-    for counter in (form_term, term_area, area_speaker):
+    for counter in (form_term, term_speaker, speaker_area):
         for (source, target), hours in sorted(counter.items(), key=lambda item: (-item[1], item[0])):
             if hours >= 0.05:
                 links.append({"van": source, "naar": target, "uren": round(hours, 1)})

@@ -1,7 +1,7 @@
 # Waar gaan de uren debat heen
 
 Rekent het sankey van het jaaroverzicht (bipolariteit.org/staat-van-het-parlement/2026/) na: de uren debat in
-2026 in vier lagen, van debatvorm via termijn en beleidsterrein naar wie er sprak.
+2026 in vier lagen, van debatvorm via termijn en wie er sprak naar beleidsterrein.
 
 ## Data
 
