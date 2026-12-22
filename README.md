@@ -18,6 +18,13 @@ De scripts staan in `jaaroverzicht-2026/`, per onderdeel van het
 | [`debatuur`](jaaroverzicht-2026/debatuur) | Waar gaan de uren debat heen: debatvorm, beleidsterrein en wie er sprak | `debatuur.py` | `debatuur-verdeling.csv` |
 | [`kanten`](jaaroverzicht-2026/kanten) | Hoe bipolair was het debat: noemen partijen bijna altijd voor of bijna altijd tegen | `kanten.py` | `kanten-argumenten.json` |
 | [`onderbrekingen`](jaaroverzicht-2026/onderbrekingen) | Wie wordt het meest onderbroken: bewindslieden en Kamerleden, met een fragment per naam | `onderbrekingen.py` | `microfoon-debatten.csv`, `microfoon-gebeurtenissen.csv.gz` |
+| [`jaarcijfers`](jaaroverzicht-2026/jaarcijfers) | Het jaar in cijfers en Interrupties per jaar: debatten, uren, beurten, sprekers, woorden en interrupties vanaf 2018 | `jaarcijfers.py` | `debatten.csv.gz` |
+| [`tijdlijn`](jaaroverzicht-2026/tijdlijn) | De tijdlijn van het jaar: uren debat per week en debatten na middernacht | `tijdlijn.py` | `debatten.csv.gz` |
+| [`langste-debatten`](jaaroverzicht-2026/langste-debatten) | Langste debatten | `debatten.py` | `debatten.csv.gz` |
+
+Niet na te rekenen zijn Langste zinnen, Steken onder water en Nieuwe pakkende zinnen: daarvoor is de tekst van de
+debatten nodig, die niet openbaar is, en de keuze van de steken en de zinnen is met de hand gemaakt. De momenten van
+YouTube onder Buiten de Kamer komen uit cijfers van YouTube en hebben ook geen script.
 
 In elke map legt de `README.md` uit welke data nodig is, hoe de lijst is gekozen en welk deel niet na te rekenen
 is. Dat laatste is altijd hetzelfde deel: het zoeken in de tekst van de debatten en het labelen door een
