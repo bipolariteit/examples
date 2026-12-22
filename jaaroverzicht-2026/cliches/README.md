@@ -11,6 +11,8 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
   `/debatten/<debat>/`) en het cliché. Geen tekst, geen spreker en geen partij. Alleen de clichés van de lijst.
 - `beurten-per-jaar.json`: het aantal beurten per jaar (Tweede Kamer, zonder voorzitter), de noemer voor de
   frequentie.
+  Dit zijn alle beurten van de Tweede Kamer, ook buiten de debatten (bijvoorbeeld de regeling van werkzaamheden en
+  de stemmingen). Het jaar in cijfers telt alleen de debatten en komt daardoor lager uit: 114.919 tegen 123.406 in 2026.
 
 ## Hoe de clichés zijn gekozen
 
