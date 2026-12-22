@@ -41,6 +41,14 @@ cd jaaroverzicht-2026/klok
 python klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
+De data bij het jaarrapport 2026 staat ook vast op Zenodo, onder
+[10.5281/zenodo.25526434](https://doi.org/10.5281/zenodo.25526434). Die versie verandert niet meer en is de bron
+om naar te verwijzen:
+
+```
+python klok.py --data https://zenodo.org/records/25526434/files
+```
+
 Elk script schrijft een JSON-bestand met de lijsten en toont de eerste regels in de terminal. De uitkomst is
 dezelfde als op de site.
 
