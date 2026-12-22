@@ -22,6 +22,7 @@ FIRST_YEAR = 2018
 # Voor het hoogste tempo telt een debat pas vanaf een uur.
 MIN_PEAK_MINUTES = 60
 
+
 def read(source, name):
     """De inhoud van een gzip-bestand in een map of onder een URL, als tekst."""
     if str(source).startswith("http"):
@@ -66,7 +67,12 @@ def interruption_peak(rows, year):
     candidates = []
     for r in rows:
         minutes = round(hours(r) * 60)
-        if r["begin"].startswith(str(year)) and r["verslag"] == "1" and minutes >= MIN_PEAK_MINUTES and int(r["interrupties"]):
+        if (
+            r["begin"].startswith(str(year))
+            and r["verslag"] == "1"
+            and minutes >= MIN_PEAK_MINUTES
+            and int(r["interrupties"])
+        ):
             candidates.append((int(r["interrupties"]) / minutes, minutes, int(r["interrupties"]), r["onderwerp"]))
     if not candidates:
         return None
@@ -84,7 +90,9 @@ def main():
     result = {"cijfers": figures(rows, args.year), "interrupties_piek": interruption_peak(rows, args.year)}
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     for f in result["cijfers"]:
-        print(f"{f['jaar']}: {f['debatten']} debatten, {f['uren']} uur, {f['beurten']} beurten, {f['interrupties']} interrupties")
+        print(
+            f"{f['jaar']}: {f['debatten']} debatten, {f['uren']} uur, {f['beurten']} beurten, {f['interrupties']} interrupties"
+        )
     peak = result["interrupties_piek"]
     if peak:
         print(f"hoogste tempo: {peak['per_minuut']:.2f} interrupties per minuut, {peak['onderwerp']}")

@@ -14,8 +14,8 @@ import csv
 import gzip
 import io
 import json
-import urllib.request
 import re
+import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -25,9 +25,12 @@ DEBATE_FORMAT = re.compile(
     r"informateur|formateur|politieke situatie|begroting|^vragenuur$",
     re.IGNORECASE,
 )
-CONTINUATION = re.compile(r"\s*\((?:voortzetting|re- en dupliek|1e TK|antwoord|[12]e termijn)[^)]*\)\s*$", re.IGNORECASE)
+CONTINUATION = re.compile(
+    r"\s*\((?:voortzetting|re- en dupliek|1e TK|antwoord|[12]e termijn)[^)]*\)\s*$", re.IGNORECASE
+)
 # Een deel dat hooguit zoveel dagen na het vorige begint, hoort bij hetzelfde debat.
 MAX_GAP = timedelta(days=7)
+
 
 def read(source, name):
     """De inhoud van een gzip-bestand in een map of onder een URL, als tekst."""
@@ -50,7 +53,14 @@ def longest(rows, year, n=10):
         key = (CONTINUATION.sub("", row["onderwerp"]).strip(), row["soort"])
         debate = latest.get(key)
         if debate is None or start - debate["einde"] > MAX_GAP:
-            debate = {"onderwerp": key[0], "soort": key[1], "minuten": 0.0, "days": set(), "speakers": set(), "einde": end}
+            debate = {
+                "onderwerp": key[0],
+                "soort": key[1],
+                "minuten": 0.0,
+                "days": set(),
+                "speakers": set(),
+                "einde": end,
+            }
             debates.append(debate)
             latest[key] = debate
         debate["minuten"] += (end - start).total_seconds() / 60
@@ -80,7 +90,9 @@ def main():
     result = longest(rows, args.year)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     for d in result:
-        print(f"{d['minuten'] // 60} uur {d['minuten'] % 60:02d} min, {d['dagen']} dagen, {d['sprekers']} sprekers: {d['onderwerp']}")
+        print(
+            f"{d['minuten'] // 60} uur {d['minuten'] % 60:02d} min, {d['dagen']} dagen, {d['sprekers']} sprekers: {d['onderwerp']}"
+        )
 
 
 if __name__ == "__main__":

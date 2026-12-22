@@ -18,6 +18,7 @@ import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 
+
 def read(source, name):
     """De inhoud van een gzip-bestand in een map of onder een URL, als tekst."""
     if str(source).startswith("http"):
