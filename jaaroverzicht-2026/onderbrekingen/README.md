@@ -19,10 +19,10 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 1. Een beurt duurt tot de volgende gebeurtenis (volgende spreker, interruptie of voorzitter), hooguit drie uur.
 2. Een interruptie telt bij degene die op dat moment het woord heeft. Een pauze of nieuw debatdeel wist wie het
    woord had.
-3. De spreektijd gedeeld door het aantal interrupties geeft het aantal seconden tussen twee interrupties.
+3. Spreektijd is alleen de tijd van eigen beurten; wie zelf interrumpeert bouwt er geen mee op. Die spreektijd gedeeld door het aantal interrupties geeft het aantal seconden tussen twee interrupties.
 4. Per naam samengeteld, want één persoon kan meer persoons-id's hebben (bij een andere functie).
 5. Bewindslieden (minister of staatssecretaris) met minder dan 10 uur aan het woord vallen af en staan in
-   `uitvallers`. Bij de Kamerleden geldt 5 uur.
+   `uitvallers`. Bij de Kamerleden geldt 3 uur.
 6. Het drukste moment is het venster van vijf minuten met de meeste interrupties; de link begint 15 seconden eerder. De langste beurt loopt van het begin van een beurt tot de volgende gebeurtenis.
 7. De tijden komen uit de microfoontijdlijn en zijn dus een schatting: een beurt kan korter of langer zijn dan
    de tijd tot de volgende gebeurtenis.
@@ -30,7 +30,7 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 ## Draaien
 
 ```
-python onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: alleen Python 3 (standaardbibliotheek). Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.
+Nodig: [uv](https://docs.astral.sh/uv/) (haalt pandas zelf op), of Python 3 met pandas. Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.
