@@ -30,7 +30,7 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 ## Draaien
 
 ```
-python onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: alleen Python 3 (standaardbibliotheek). Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.
+Nodig: [uv](https://docs.astral.sh/uv/) (haalt pandas zelf op), of Python 3 met pandas. Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.

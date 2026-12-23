@@ -3,7 +3,8 @@
 Scripts waarmee de cijfers en lijsten van [bipolariteit.org](https://bipolariteit.org) zijn na te rekenen op de
 openbare data. Ze lezen alleen de map `jaaroverzicht/` van
 [bipolariteit-data](https://github.com/bipolariteit/bipolariteit-data), nooit de privédatabase, en bevatten geen
-tekst van de debatten. Elk script gebruikt alleen de standaardbibliotheek van Python 3.
+tekst van de debatten. De scripts gebruiken alleen de standaardbibliotheek van
+Python 3, behalve `onderbrekingen.py`, dat pandas gebruikt.
 
 ## Jaaroverzicht 2026: De staat van het parlement
 
