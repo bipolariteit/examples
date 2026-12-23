@@ -11,7 +11,7 @@ tijdstip en bij een bewindspersoon of Kamerlid de naam.
 
 Een beurt duurt tot de volgende gebeurtenis (volgende spreker, interruptie of voorzitter), maximaal drie uur.
 Een interruptie telt bij degene die op dat moment het woord heeft. Spreektijd is alleen de tijd van eigen beurten, niet van eigen interrupties. Per naam wordt samengeteld, want dezelfde persoon kan meer dan één persoons-id hebben.
-Bewindslieden met minder dan 10 uur aan het woord vallen af, Kamerleden met minder dan 5 uur.
+Bewindslieden met minder dan 10 uur aan het woord vallen af, Kamerleden met minder dan 3 uur.
 
 Gebruik:
     uv run onderbrekingen.py --data ../../../data/export/gepubliceerd/jaaroverzicht
@@ -25,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 CAP_SECONDS = 180 * 60
-MIN_HOURS = {"bewindspersoon": 10, "kamerlid": 5}
+MIN_HOURS = {"bewindspersoon": 10, "kamerlid": 3}
 WINDOW = pd.Timedelta(minutes=5)
 LEAD_SECONDS = 15
 TURNS = ["speaker", "interrupter", "chairman"]
