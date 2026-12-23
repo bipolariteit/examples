@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pandas>=2"]
+# ///
 """
 Narekenen van "Populaire clichés" en "Opkomende clichés" van het jaaroverzicht van bipolariteit.org.
 
@@ -10,18 +14,16 @@ volgen uit de drempels hieronder.
   dat jaar. Gebruikelijk is het gemiddelde over de basisjaren (2018 tot het jaar vóór het overzicht).
 
 Gebruik:
-    python cliches.py --year 2026 --data ../../../data/export/gepubliceerd/jaaroverzicht
-    python cliches.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run cliches.py --year 2026 --data ../../../data/export/gepubliceerd/jaaroverzicht
+    uv run cliches.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 """
 
 import argparse
-import csv
-import gzip
-import io
 import json
-import urllib.request
-from collections import Counter, defaultdict
+import logging
 from pathlib import Path
+
+import pandas as pd
 
 # Dezelfde drempels als config/top10-year.toml, sectie [cliches], in de pijplijn van bipolariteit.org.
 FIRST_BASE_YEAR = 2018
@@ -37,58 +39,47 @@ NOTE = (
 )
 SLOGANS = {"een nexit", "grenzen dicht", "nederland is vol"}
 
-
-def read(source, name):
-    """De bytes van een bestand in een map of onder een URL."""
-    if str(source).startswith("http"):
-        with urllib.request.urlopen(f"{str(source).rstrip('/')}/{name}") as response:
-            return response.read()
-    return (Path(source) / name).read_bytes()
+logger = logging.getLogger(__name__)
 
 
 def load(source):
-    """({cliché: {jaar: beurten}}, {jaar: beurten in totaal})."""
-    text = gzip.decompress(read(source, "cliches-beurten.csv.gz")).decode("utf-8")
-    usage = defaultdict(Counter)
-    for row in csv.DictReader(io.StringIO(text)):
-        usage[row["cliche"]][row["datum"][:4]] += 1
-    return usage, json.loads(read(source, "beurten-per-jaar.json"))
-
-
-def rate(count, turns):
-    """Beurten waarin het cliché staat per 10.000 beurten."""
-    return count / turns * 10000 if turns else 0.0
+    """(beurten per cliché (rij) en jaar (kolom), beurten in totaal per jaar)."""
+    base = source.rstrip("/")
+    rows = pd.read_csv(f"{base}/cliches-beurten.csv.gz", dtype=str)
+    usage = pd.crosstab(rows["cliche"], rows["datum"].str[:4])
+    turns = pd.read_json(f"{base}/beurten-per-jaar.json", typ="series", convert_axes=False)
+    return usage, turns
 
 
 def build(usage, turns, year):
-    items = []
     base = [str(y) for y in range(FIRST_BASE_YEAR, year)]
-    for cliche, counts in usage.items():
-        in_year = counts.get(str(year), 0)
-        if in_year < MIN_IN_YEAR or sum(counts.values()) < MIN_TOTAL:
-            continue
-        usual = sum(rate(counts.get(y, 0), turns[y]) for y in base) / len(base)
-        current = rate(in_year, turns[str(year)])
+    in_year = usage[str(year)]
+    selected = usage[(in_year >= MIN_IN_YEAR) & (usage.sum(axis=1) >= MIN_TOTAL)]
+    # Beurten waarin het cliché staat per 10.000 beurten van dat jaar.
+    rates = selected / turns[selected.columns] * 10000
+    items = []
+    for cliche, counts in selected.iterrows():
+        seen = counts[counts > 0]
+        usual = sum(rates.loc[cliche].reindex(base, fill_value=0).tolist()) / len(base)
+        current = float(rates.at[cliche, str(year)])
         items.append(
             {
                 "cliche": cliche,
                 "soort": "leus" if cliche in SLOGANS else "uitdrukking",
-                "beurten_jaar": in_year,
-                "per_jaar": {y: counts[y] for y in sorted(counts)},
-                "per_10000": {y: round(rate(counts[y], turns[y]), 2) for y in sorted(counts)},
+                "beurten_jaar": int(counts[str(year)]),
+                "per_jaar": {y: int(n) for y, n in seen.items()},
+                "per_10000": {y: round(float(rates.at[cliche, y]), 2) for y in seen.index},
                 "gebruikelijk_per_10000": round(usual, 2),
                 "verhouding": round(current / usual, 2) if usual else None,
             }
         )
     items.sort(key=lambda item: (-item["beurten_jaar"], item["cliche"]))
-    rising = sorted(
-        (
-            item
-            for item in items
-            if item["beurten_jaar"] >= MIN_RISING and (item["verhouding"] is None or item["verhouding"] >= MIN_RATIO)
-        ),
-        key=lambda item: (-(item["verhouding"] or float("inf")), item["cliche"]),
-    )
+    rising = [
+        item
+        for item in items
+        if item["beurten_jaar"] >= MIN_RISING and (item["verhouding"] is None or item["verhouding"] >= MIN_RATIO)
+    ]
+    rising.sort(key=lambda item: (-(item["verhouding"] or float("inf")), item["cliche"]))
     return {
         "jaar": year,
         "noot": NOTE,
@@ -104,18 +95,18 @@ def main():
     parser.add_argument("--data", required=True, help="map of URL met de bestanden van bipolariteit-data")
     parser.add_argument("--out", type=Path, default=Path("cliches.json"), help="uitvoerbestand")
     args = parser.parse_args()
-    usage, turns = load(args.data)
-    result = build(usage, turns, args.year)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    result = build(*load(args.data), args.year)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     by_name = {item["cliche"]: item for item in result["cliches"]}
-    print(f"Populair in {args.year}")
+    logger.info("Populair in %s", args.year)
     for name in result["populair"]:
-        print(f"  {by_name[name]['beurten_jaar']:4}  {name}")
-    print(f"Opkomend in {args.year}")
+        logger.info("  %4d  %s", by_name[name]["beurten_jaar"], name)
+    logger.info("Opkomend in %s", args.year)
     for name in result["opkomend"]:
         item = by_name[name]
         ratio = "nieuw" if item["verhouding"] is None else f"{item['verhouding']}x"
-        print(f"  {ratio:>6}  {item['beurten_jaar']:4}  {name}")
+        logger.info("  %6s  %4d  %s", ratio, item["beurten_jaar"], name)
 
 
 if __name__ == "__main__":

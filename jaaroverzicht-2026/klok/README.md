@@ -21,7 +21,7 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 ## Draaien
 
 ```
-python klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: alleen Python 3 (standaardbibliotheek). Schrijft `klok.json` en toont de totalen en het drukste uur.
+Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `klok.json` en toont de totalen en het drukste uur.

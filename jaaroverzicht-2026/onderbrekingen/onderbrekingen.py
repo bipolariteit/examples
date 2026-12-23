@@ -20,6 +20,7 @@ Gebruik:
 
 import argparse
 import json
+import logging
 from pathlib import Path
 
 import pandas as pd
@@ -30,6 +31,7 @@ WINDOW = pd.Timedelta(minutes=5)
 LEAD_SECONDS = 15
 TURNS = ["speaker", "interrupter", "chairman"]
 RESETS = ["suspended", "debate_part_start", "debate_start"]
+logger = logging.getLogger(__name__)
 
 
 def load(source):
@@ -153,22 +155,25 @@ def main():
     parser.add_argument("--data", required=True, help="map of URL met de microfoonbestanden")
     parser.add_argument("--out", type=Path, default=Path("onderbrekingen.json"))
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     debates, events = load(args.data)
     result = analyse(debates, events)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(
-        f"{len(debates)} debatten, {len(result['bewindslieden'])} bewindslieden, "
-        f"{result['uitvallers']['aantal']} uitvallers"
+    logger.info(
+        "%d debatten, %d bewindslieden, %d uitvallers",
+        len(debates),
+        len(result["bewindslieden"]),
+        result["uitvallers"]["aantal"],
     )
     for key, title in (("bewindslieden", "bewindslieden"), ("kamerleden", "Kamerleden")):
-        print(f"Het vaakst onderbroken {title} (om de zoveel seconden):")
+        logger.info("Het vaakst onderbroken %s (om de zoveel seconden):", title)
         for person in result[key][:5]:
-            print(f"  {person['naam']}: {person['seconden_tussen']} s ({person['uren']} uur)")
-            print(f"    {person['druk']['interrupties']} interrupties in 5 minuten: {person['druk']['video']}")
-    print("Het minst onderbroken Kamerleden:")
+            logger.info("  %s: %s s (%s uur)", person["naam"], person["seconden_tussen"], person["uren"])
+            logger.info("    %d interrupties in 5 minuten: %s", person["druk"]["interrupties"], person["druk"]["video"])
+    logger.info("Het minst onderbroken Kamerleden:")
     for person in result["kamerleden"][:-6:-1]:
-        print(f"  {person['naam']} ({person['partij']}): {person['seconden_tussen']} s ({person['uren']} uur)")
-        print(f"    {person['rustig']['minuten']} minuten zonder interrupties: {person['rustig']['video']}")
+        logger.info("  %s (%s): %s s (%s uur)", *(person[k] for k in ("naam", "partij", "seconden_tussen", "uren")))
+        logger.info("    %s minuten zonder interrupties: %s", person["rustig"]["minuten"], person["rustig"]["video"])
 
 
 if __name__ == "__main__":

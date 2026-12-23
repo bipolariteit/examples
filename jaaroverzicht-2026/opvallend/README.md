@@ -24,10 +24,10 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 ## Draaien
 
 ```
-python pieken.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run pieken.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: numpy, scipy, matplotlib. Schrijft `pieken.json`, `kaart-opvallend.png` en `kaart-uit-beeld.png`.
+Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `pieken.json`, `kaart-opvallend.png` en `kaart-uit-beeld.png`.
 
 De aantallen kunnen een of twee beurten afwijken van de site, omdat de plekken in het bestand op drie
 decimalen zijn afgerond. De namen en de volgorde zijn gelijk.

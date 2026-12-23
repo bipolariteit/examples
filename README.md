@@ -3,8 +3,8 @@
 Scripts waarmee de cijfers en lijsten van [bipolariteit.org](https://bipolariteit.org) zijn na te rekenen op de
 openbare data. Ze lezen alleen de map `jaaroverzicht/` van
 [bipolariteit-data](https://github.com/bipolariteit/bipolariteit-data), nooit de privédatabase, en bevatten geen
-tekst van de debatten. De scripts gebruiken alleen de standaardbibliotheek van
-Python 3, behalve `onderbrekingen.py`, dat pandas gebruikt.
+tekst van de debatten. Elk script draait met [uv](https://docs.astral.sh/uv/),
+en de afhankelijkheden (vooral pandas) staan bovenin het script.
 
 ## Jaaroverzicht 2026: De staat van het parlement
 
@@ -40,7 +40,7 @@ Ga naar de map van een onderdeel en geef de openbare data mee, als map of als UR
 
 ```
 cd jaaroverzicht-2026/klok
-python klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
 De data bij het jaarrapport 2026 staat ook vast op Zenodo, onder
@@ -48,7 +48,7 @@ De data bij het jaarrapport 2026 staat ook vast op Zenodo, onder
 om naar te verwijzen:
 
 ```
-python klok.py --data https://zenodo.org/records/25526434/files
+uv run klok.py --data https://zenodo.org/records/25526434/files
 ```
 
 Elk script schrijft een JSON-bestand met de lijsten en toont de eerste regels in de terminal. De uitkomst is

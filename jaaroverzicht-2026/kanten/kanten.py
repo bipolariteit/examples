@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy", "pandas>=2"]
+# ///
 """
 Narekenen van "Hoe bipolair was het debat" van het jaaroverzicht van bipolariteit.org.
 
@@ -7,56 +11,43 @@ minstens twee derde van de argumenten aan één kant, dan noemt de partij bijna 
 Het labelen van de argumenten is gedaan door een taalmodel en is hier niet na te rekenen.
 
 Gebruik:
-    python kanten.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    python kanten.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run kanten.py --data ../../../data/export/gepubliceerd/jaaroverzicht
+    uv run kanten.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 """
 
 import argparse
-import json
-import urllib.request
-from collections import Counter
-from pathlib import Path
+import logging
+
+import numpy as np
+import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 
-def read(source, name):
-    """De tekst van een bestand in een map of onder een URL."""
-    if str(source).startswith("http"):
-        with urllib.request.urlopen(f"{str(source).rstrip('/')}/{name}") as response:
-            return response.read().decode("utf-8")
-    return (Path(source) / name).read_text(encoding="utf-8")
-
-
-def side_of(pro, contra, share):
-    """ "voor" of "tegen" als minstens `share` van de argumenten aan die kant staat, anders "beide"."""
-    total = pro + contra
-    top, bottom = share
-    if pro * bottom >= top * total:
-        return "voor"
-    if contra * bottom >= top * total:
-        return "tegen"
-    return "beide"
+def sides(data):
+    """Per combinatie van onderwerp en partij de kant: "voor", "tegen" of "beide"."""
+    top, bottom = data["kanten_regels"]["aandeel"]
+    pairs = pd.json_normalize(data["kanten"], "partijen", ["naam"], meta_prefix="onderwerp_")
+    enough = (pairs[["voor", "tegen"]] * bottom).ge(top * (pairs["voor"] + pairs["tegen"]), axis=0)
+    pairs["kant"] = np.select([enough["voor"], enough["tegen"]], ["voor", "tegen"], "beide")
+    return pairs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", required=True, help="map of URL met kanten-argumenten.json")
     args = parser.parse_args()
-    data = json.loads(read(args.data, "kanten-argumenten.json"))
-    rules = data["kanten_regels"]
-    pairs = []
-    for topic in data["kanten"]:
-        for party in topic["partijen"]:
-            side = side_of(party["voor"], party["tegen"], rules["aandeel"])
-            pairs.append((topic["naam"], party["partij"], side))
-    count = Counter(side for _topic, _party, side in pairs)
-    both = Counter(party for _topic, party, side in pairs if side == "beide")
-    print(f"{len(data['kanten'])} onderwerpen, {len(pairs)} combinaties van partij en onderwerp")
-    print(f"bijna altijd voor: {count['voor']}, bijna altijd tegen: {count['tegen']}, beide kanten: {count['beide']}")
-    print(f"een kant: {count['voor'] + count['tegen']} van de {len(pairs)}")
-    print(f"partijen met beide kanten bij meer dan één onderwerp: {sum(1 for n in both.values() if n > 1)}")
-    for topic, party, side in pairs:
-        if side == "beide":
-            print(f"  beide kanten: {party} bij {topic}")
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    data = pd.read_json(f"{args.data.rstrip('/')}/kanten-argumenten.json", typ="series", convert_axes=False)
+    pairs = sides(data)
+    count = pairs["kant"].value_counts().reindex(["voor", "tegen", "beide"], fill_value=0)
+    both = pairs[pairs["kant"] == "beide"]
+    logger.info("%d onderwerpen, %d combinaties van partij en onderwerp", len(data["kanten"]), len(pairs))
+    logger.info("bijna altijd voor: %d, bijna altijd tegen: %d, beide kanten: %d", *count)
+    logger.info("een kant: %d van de %d", count["voor"] + count["tegen"], len(pairs))
+    logger.info("partijen met beide kanten bij meer dan één onderwerp: %d", (both["partij"].value_counts() > 1).sum())
+    for topic, party in both[["onderwerp_naam", "partij"]].itertuples(index=False):
+        logger.info("  beide kanten: %s bij %s", party, topic)
 
 
 if __name__ == "__main__":
