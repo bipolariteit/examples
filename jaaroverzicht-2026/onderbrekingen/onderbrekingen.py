@@ -10,8 +10,7 @@ Leest alleen openbare data (microfoon-debatten.csv en microfoon-gebeurtenissen.c
 tijdstip en bij een bewindspersoon of Kamerlid de naam.
 
 Een beurt duurt tot de volgende gebeurtenis (volgende spreker, interruptie of voorzitter), maximaal drie uur.
-Een interruptie telt bij degene die op dat moment het woord heeft. De spreektijd omvat ook de tijd dat iemand zelf
-interrumpeert. Per naam wordt samengeteld, want dezelfde persoon kan meer dan één persoons-id hebben.
+Een interruptie telt bij degene die op dat moment het woord heeft. Spreektijd is alleen de tijd van eigen beurten, niet van eigen interrupties. Per naam wordt samengeteld, want dezelfde persoon kan meer dan één persoons-id hebben.
 Bewindslieden met minder dan 10 uur aan het woord vallen af, Kamerleden met minder dan 5 uur.
 
 Gebruik:
@@ -86,7 +85,7 @@ def rank(debates, events, role):
     ids = events.loc[events["rol"] == role, ["debat", "persoon"]].drop_duplicates()
     names = events[events["naam"] != ""].groupby(["debat", "persoon"])["naam"].last().reset_index()
     who = ids.merge(names, on=["debat", "persoon"])
-    turns = events[events["type"].isin(["speaker", "interrupter"])].drop(columns="naam")
+    turns = events[events["type"] == "speaker"].drop(columns="naam")
     turns = turns.merge(who, on=["debat", "persoon"])
 
     hit = events.loc[events["type"] == "interrupter", ["debat", "aan_het_woord", "moment", "volgorde"]]
@@ -96,8 +95,7 @@ def rank(debates, events, role):
 
     hours = turns.groupby("naam")["seconden"].sum() / 3600
     count = hit.groupby("naam").size().reindex(hours.index, fill_value=0)
-    own = turns[turns["type"] == "speaker"]
-    longest = own.loc[own.groupby("naam")["seconden"].idxmax()].set_index("naam")
+    longest = turns.loc[turns.groupby("naam")["seconden"].idxmax()].set_index("naam")
     busiest = hit.loc[hit.groupby("naam")["aantal"].idxmax()].set_index("naam")
 
     people = []

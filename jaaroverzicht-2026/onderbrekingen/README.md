@@ -19,7 +19,7 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 1. Een beurt duurt tot de volgende gebeurtenis (volgende spreker, interruptie of voorzitter), hooguit drie uur.
 2. Een interruptie telt bij degene die op dat moment het woord heeft. Een pauze of nieuw debatdeel wist wie het
    woord had.
-3. De spreektijd gedeeld door het aantal interrupties geeft het aantal seconden tussen twee interrupties.
+3. Spreektijd is alleen de tijd van eigen beurten; wie zelf interrumpeert bouwt er geen mee op. Die spreektijd gedeeld door het aantal interrupties geeft het aantal seconden tussen twee interrupties.
 4. Per naam samengeteld, want één persoon kan meer persoons-id's hebben (bij een andere functie).
 5. Bewindslieden (minister of staatssecretaris) met minder dan 10 uur aan het woord vallen af en staan in
    `uitvallers`. Bij de Kamerleden geldt 5 uur.
