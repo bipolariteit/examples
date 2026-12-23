@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pandas>=2"]
+# ///
 """
 Narekenen van "Wie interrumpeert wie" van het jaaroverzicht van bipolariteit.org.
 
@@ -8,86 +12,64 @@ Een interruptie telt bij degene die op dat moment het woord heeft. Alleen interr
 Opgeteld van partij naar partij, met per partij de grootste duo's.
 
 Gebruik:
-    python interrupties.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    python interrupties.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run interrupties.py --data ../../../data/export/gepubliceerd/jaaroverzicht
+    uv run interrupties.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 """
 
 import argparse
-import csv
-import gzip
-import io
 import json
-import urllib.request
-from collections import Counter, defaultdict
-from datetime import datetime
+import logging
 from pathlib import Path
+
+import pandas as pd
 
 RESET_EVENTS = ("suspended", "debate_part_start", "debate_start")
 TOP_DUOS = 8
 
-
-def read(source, name):
-    """De bytes van een bestand in een map of onder een URL."""
-    if str(source).startswith("http"):
-        with urllib.request.urlopen(f"{str(source).rstrip('/')}/{name}") as response:
-            return response.read()
-    return (Path(source) / name).read_bytes()
+logger = logging.getLogger(__name__)
 
 
 def load(source):
-    """{debat: gebeurtenissen op tijd}, met `moment` als datetime."""
-    text = gzip.decompress(read(source, "microfoon-gebeurtenissen.csv.gz")).decode("utf-8")
-    events = defaultdict(list)
-    for row in csv.DictReader(io.StringIO(text)):
-        row["moment"] = datetime.fromisoformat(row["tijd"])
-        events[row["debat"]].append(row)
-    for rows in events.values():
-        rows.sort(key=lambda row: row["moment"])
-    return events
+    """De gebeurtenissen: debatten op volgorde van begin, binnen een debat op tijd."""
+    events = pd.read_csv(f"{source.rstrip('/')}/microfoon-gebeurtenissen.csv.gz", dtype=str, keep_default_na=False)
+    events["moment"] = pd.to_datetime(events["tijd"], format="ISO8601", utc=True)
+    events["start"] = events.groupby("debat")["moment"].transform("min")
+    return events.sort_values(["start", "debat", "moment"], kind="stable").reset_index(drop=True)
 
 
 def count_pairs(events):
     """Het aantal interrupties per (wie, wie wordt onderbroken) tussen Kamerleden, en de partij per naam."""
-    pairs = Counter()
-    party = {}
-    for _, rows in sorted(events.items(), key=lambda item: (item[1][0]["moment"], item[0])):
-        current = None
-        for row in rows:
-            member = row["rol"] == "kamerlid" and row["naam"]
-            if member and row["partij"]:
-                party[row["naam"]] = row["partij"]
-            if row["type"] in RESET_EVENTS:
-                current = None
-            elif row["type"] == "speaker":
-                current = row["naam"] if member else None
-            elif row["type"] == "interrupter" and member and current and row["naam"] != current:
-                pairs[(row["naam"], current)] += 1
-    return pairs, party
+    # Alleen Kamerleden met een naam doen mee; hun laatst genoemde partij geldt.
+    member = (events["rol"] == "kamerlid") & (events["naam"] != "")
+    party = events[member & (events["partij"] != "")].groupby("naam")["partij"].last().to_dict()
+    # Het woord is van de laatste spreker als dat een Kamerlid is, tot een pauze of een nieuw debatdeel.
+    holder = events["naam"].where(member, "").where(events["type"] == "speaker")
+    holder = holder.mask(events["type"].isin(RESET_EVENTS), "").groupby(events["debat"], sort=False).ffill().fillna("")
+    hit = events[(events["type"] == "interrupter") & member].assign(doel=holder)
+    # Een interruptie van jezelf of zonder Kamerlid aan het woord telt niet.
+    hit = hit[(hit["doel"] != "") & (hit["doel"] != hit["naam"])]
+    return hit.groupby(["naam", "doel"]).size(), party
 
 
 def analyse(events):
-    pairs, party = count_pairs(events)
-    flows = Counter()
-    duos = {"onderbreekt": defaultdict(list), "wordt_onderbroken": defaultdict(list)}
-    for (source, target), count in pairs.items():
-        source_party, target_party = party.get(source, ""), party.get(target, "")
-        flows[(source_party, target_party)] += count
-        duo = {"van": source, "naar": target, "aantal": count}
-        duos["onderbreekt"][source_party].append(duo)
-        duos["wordt_onderbroken"][target_party].append(duo)
-    ordered = sorted(flows.items(), key=lambda item: (-item[1], item[0]))
+    counts, party = count_pairs(events)
+    duos = counts.rename("aantal").reset_index().rename(columns={"naam": "van", "doel": "naar"})
+    duos["van_partij"] = duos["van"].map(party).fillna("")
+    duos["naar_partij"] = duos["naar"].map(party).fillna("")
+    order, ascending = ["aantal", "van", "naar"], [False, True, True]
+    # Per partij de grootste duo's, eerst als onderbreker en dan als onderbrokene.
     largest = {
         side: {
-            name: sorted(found, key=lambda duo: (-duo["aantal"], duo["van"], duo["naar"]))[:TOP_DUOS]
-            for name, found in sorted(per_party.items())
+            name: group.sort_values(order, ascending=ascending)[["van", "naar", "aantal"]]
+            .head(TOP_DUOS)
+            .to_dict("records")
+            for name, group in duos.groupby(column)
         }
-        for side, per_party in duos.items()
+        for side, column in (("onderbreekt", "van_partij"), ("wordt_onderbroken", "naar_partij"))
     }
-    result = {
-        "stromen": [{"van": source, "naar": target, "aantal": count} for (source, target), count in ordered],
-        "duos": largest,
-    }
-    return result
+    flows = duos.groupby(["van_partij", "naar_partij"])["aantal"].sum().reset_index()
+    flows = flows.set_axis(["van", "naar", "aantal"], axis=1).sort_values(order, ascending=ascending)
+    return {"stromen": flows.to_dict("records"), "duos": largest}
 
 
 def main():
@@ -95,13 +77,13 @@ def main():
     parser.add_argument("--data", required=True, help="map of URL met de bestanden van bipolariteit-data")
     parser.add_argument("--out", type=Path, default=Path("interrupties.json"), help="uitvoerbestand")
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     result = analyse(load(args.data))
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-    total = sum(flow["aantal"] for flow in result["stromen"])
-    print(f"{total} interrupties tussen Kamerleden")
+    logger.info("%d interrupties tussen Kamerleden", sum(flow["aantal"] for flow in result["stromen"]))
     for flow in result["stromen"][:10]:
-        print(f"{flow['aantal']:6}  {flow['van']} onderbreekt {flow['naar']}")
-    print(f"geschreven: {args.out}")
+        logger.info("%6d  %s onderbreekt %s", flow["aantal"], flow["van"], flow["naar"])
+    logger.info("geschreven: %s", args.out)
 
 
 if __name__ == "__main__":

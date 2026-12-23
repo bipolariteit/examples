@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pandas>=2"]
+# ///
 """
 Narekenen van "Waar gaan de uren debat heen" van het jaaroverzicht van bipolariteit.org.
 
@@ -7,51 +11,48 @@ Het sankey telt die uren op in vier lagen: debatvorm, termijn (bij plenaire deba
 wie er sprak en beleidsterrein (elk terrein een eigen knoop, Overig alleen wat de Kamer zelf zo labelt).
 
 Gebruik:
-    python debatuur.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    python debatuur.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run debatuur.py --data ../../../data/export/gepubliceerd/jaaroverzicht
+    uv run debatuur.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 """
 
 import argparse
-import collections
-import csv
-import io
 import json
-import urllib.request
+import logging
 from pathlib import Path
+
+import pandas as pd
 
 SPEAKERS = ("Kamerleden", "Bewindslieden", "Voorzitter")
 
-
-def read(source, name):
-    """De tekst van een bestand in een map of onder een URL."""
-    if str(source).startswith("http"):
-        with urllib.request.urlopen(f"{str(source).rstrip('/')}/{name}") as response:
-            return response.read().decode("utf-8")
-    return (Path(source) / name).read_text(encoding="utf-8")
+logger = logging.getLogger(__name__)
 
 
 def flows(rows):
     """De stromen van het sankey in uren: debatvorm -> termijn -> wie sprak -> beleidsterrein."""
-    form_term = collections.Counter()
-    term_speaker = collections.Counter()
-    speaker_area = collections.Counter()
-    for row in rows:
-        hours = float(row["uren"])
-        area = row["terrein"]
-        form_term[(row["vorm"], row["termijn"])] += hours
-        shares = [row["aandeel_kamerleden"], row["aandeel_bewindslieden"], row["aandeel_voorzitter"]]
-        if shares[0] == "":
-            term_speaker[(row["termijn"], "Niet gemeten")] += hours
-            speaker_area[("Niet gemeten", area)] += hours
-            continue
-        for name, share in zip(SPEAKERS, shares, strict=True):
-            term_speaker[(row["termijn"], name)] += hours * float(share)
-            speaker_area[(name, area)] += hours * float(share)
+    columns = dict(zip(("aandeel_kamerleden", "aandeel_bewindslieden", "aandeel_voorzitter"), SPEAKERS, strict=True))
+    # Zonder microfoontijden is niet bekend wie er sprak.
+    measured = rows["aandeel_kamerleden"].notna()
+    # Van drie kolommen met aandelen naar een regel per spreker, met zijn deel van de uren.
+    spoke = rows[measured].melt(
+        id_vars=["termijn", "terrein", "uren"], value_vars=list(columns), var_name="spreker", value_name="aandeel"
+    )
+    spoke = spoke.assign(spreker=spoke["spreker"].map(columns), uren=spoke["uren"] * spoke["aandeel"])
+    spoke = pd.concat([spoke, rows[~measured].assign(spreker="Niet gemeten")])
     links = []
-    for counter in (form_term, term_speaker, speaker_area):
-        for (source, target), hours in sorted(counter.items(), key=lambda item: (-item[1], item[0])):
-            if hours >= 0.05:
-                links.append({"van": source, "naar": target, "uren": round(hours, 1)})
+    # Elke laag van het sankey is dezelfde optelling over een ander paar kolommen.
+    for table, source, target in (
+        (rows, "vorm", "termijn"),
+        (spoke, "termijn", "spreker"),
+        (spoke, "spreker", "terrein"),
+    ):
+        summed = table.groupby([source, target])["uren"].sum().reset_index()
+        summed = summed.set_axis(["van", "naar", "uren"], axis=1).sort_values(
+            ["uren", "van", "naar"], ascending=[False, True, True]
+        )
+        links += [
+            {"van": van, "naar": naar, "uren": round(uren, 1)}
+            for van, naar, uren in summed[summed["uren"] >= 0.05].itertuples(index=False)
+        ]
     return links
 
 
@@ -60,17 +61,15 @@ def main():
     parser.add_argument("--data", required=True, help="map of URL met debatuur-verdeling.csv")
     parser.add_argument("--out", type=Path, default=Path("debatuur.json"))
     args = parser.parse_args()
-    rows = list(csv.DictReader(io.StringIO(read(args.data, "debatuur-verdeling.csv"))))
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    rows = pd.read_csv(f"{args.data.rstrip('/')}/debatuur-verdeling.csv")
     links = flows(rows)
     args.out.write_text(json.dumps(links, ensure_ascii=False, indent=1), encoding="utf-8")
-    total = sum(float(row["uren"]) for row in rows)
-    print(f"{len(rows)} rijen (debatten en termijnen), {total:,.0f} uur")
-    by_speaker = collections.Counter()
-    for link in links:
-        if link["naar"] in (*SPEAKERS, "Niet gemeten"):
-            by_speaker[link["naar"]] += link["uren"]
-    for name, hours in by_speaker.most_common():
-        print(f"{name}: {hours:,.0f} uur ({100 * hours / total:.0f}%)")
+    total = rows["uren"].sum()
+    logger.info("%d rijen (debatten en termijnen), %s uur", len(rows), f"{total:,.0f}")
+    speakers = pd.DataFrame(links).query("naar in @SPEAKERS or naar == 'Niet gemeten'")
+    for name, hours in speakers.groupby("naar", sort=False)["uren"].sum().sort_values(ascending=False).items():
+        logger.info("%s: %s uur (%.0f%%)", name, f"{hours:,.0f}", 100 * hours / total)
 
 
 if __name__ == "__main__":

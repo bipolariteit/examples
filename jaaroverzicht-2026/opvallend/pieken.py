@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["matplotlib", "numpy", "pandas>=2", "scipy"]
+# ///
 """
 Narekenen van "Opvallend in <jaar>" en "Uit beeld" van het jaaroverzicht van bipolariteit.org.
 
@@ -7,47 +11,36 @@ per niveau. De plekken met de meeste beurten bovenop wat op grond van alle jaren
 pieken. De uitvoer is een JSON-lijst en twee kaartjes met de genummerde pieken.
 
 Gebruik:
-    python pieken.py --year 2026 --data ../../../data/export/gepubliceerd/jaaroverzicht --top 7
-    python pieken.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run pieken.py --year 2026 --data ../../../data/export/gepubliceerd/jaaroverzicht --top 7
+    uv run pieken.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 """
 
 import argparse
-import csv
-import gzip
-import io
 import json
-import urllib.request
+import logging
 from collections import Counter
 from pathlib import Path
 
 import matplotlib
 import numpy as np
+import pandas as pd
 from scipy.ndimage import gaussian_filter, maximum_filter
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 
 BINS, SIGMA, PEAK_SIZE = 600, 4.0, 15
-
-
-def read(source, name):
-    """De bytes van een bestand in een map of onder een URL."""
-    if str(source).startswith("http"):
-        with urllib.request.urlopen(f"{str(source).rstrip('/')}/{name}") as response:
-            return response.read()
-    return (Path(source) / name).read_bytes()
+logger = logging.getLogger(__name__)
 
 
 def load(source):
     """(datums, xy, niveaus, namen, ouders). `niveaus` heeft per beurt het gebied per niveau (L0 tot L4 en de
     getekende gebieden), -1 als de beurt op dat niveau in geen gebied ligt."""
-    text = gzip.decompress(read(source, "kaart-beurten.csv.gz")).decode("utf-8")
-    rows = csv.reader(io.StringIO(text))
-    next(rows)
-    table = list(rows)
-    dates = [row[0] for row in table]
-    numbers = np.array([row[1:] for row in table], dtype=float)
-    areas = json.loads(read(source, "kaart-gebieden.json"))["gebieden"]
+    base = source.rstrip("/")
+    table = pd.read_csv(f"{base}/kaart-beurten.csv.gz", dtype={"datum": str}, float_precision="round_trip")
+    dates = table["datum"].tolist()
+    numbers = table.drop(columns="datum").to_numpy(dtype=float)
+    areas = pd.read_json(f"{base}/kaart-gebieden.json", typ="series", convert_axes=False)["gebieden"]
     names = {(a["niveau"], a["id"]): a["naam"] for a in areas}
     parents = {(a["niveau"], a["id"]): tuple(a["bovengebied"]) for a in areas if a["bovengebied"]}
     return dates, numbers[:, :2], numbers[:, 2:].astype(int), names, parents
@@ -72,12 +65,15 @@ def find_peaks(xy, in_year, levels, names, parents, n, falling=False):
         hist = np.histogram2d(points[:, 0], points[:, 1], bins=BINS, range=list(zip(low, high, strict=True)))[0]
         return gaussian_filter(hist, SIGMA)
 
+    # Verwacht: het aandeel van het jaar in alle beurten, toegepast op de dichtheid op elke plek.
     base = in_year.mean()
     sign = -1 if falling else 1
     excess = sign * (density(xy[in_year]) - base * density(xy))
+    # Een piek is een cel die de hoogste is in zijn omgeving en boven nul ligt.
     maxima = np.argwhere((excess == maximum_filter(excess, size=PEAK_SIZE)) & (excess > 0))
     found, seen = [], set()
     for ix, iy in sorted(maxima.tolist(), key=lambda m: -excess[m[0], m[1]]):
+        # De beurten rond de piek, en welk deel daarvan uit het jaar komt.
         centre = low + cell * [ix, iy]
         near = (((xy - centre) / cell) ** 2).sum(axis=1) < (2 * SIGMA) ** 2
         year = near & in_year
@@ -90,9 +86,11 @@ def find_peaks(xy, in_year, levels, names, parents, n, falling=False):
         carriers = [k for k, value in deviation.items() if value > 0 and value >= 0.5 * max(deviation.values())]
         if not carriers:
             continue
+        # Van de gebieden die de afwijking dragen het diepste niveau, en daarbinnen de grootste afwijking.
         key = max(carriers, key=lambda k: (k[0], deviation[k]))
         if key in seen:
             continue
+        # Het gebied als geheel moet dezelfde kant op afwijken als de piek.
         member = levels[:, key[0]] == key[1]
         if sign * ((member & in_year).sum() - base * member.sum()) <= 0:
             continue
@@ -142,6 +140,7 @@ def main():
     parser.add_argument("--top", type=int, default=7, help="aantal pieken (default 7)")
     parser.add_argument("--out", type=Path, default=Path("."), help="map voor de uitvoer (default: hier)")
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     dates, xy, levels, names, parents = load(args.data)
     in_year = np.array([d.startswith(str(args.year)) for d in dates])
@@ -157,10 +156,10 @@ def main():
     draw(args.out / "kaart-opvallend.png", xy, in_year, result["opvallend"], f"Opvallend in {args.year}")
     draw(args.out / "kaart-uit-beeld.png", xy, in_year, result["verdwenen"], f"Uit beeld in {args.year}")
     for kind in ("opvallend", "verdwenen"):
-        print(kind)
+        logger.info(kind)
         for number, peak in enumerate(result[kind], start=1):
             extra = -peak["extra_beurten"] if kind == "verdwenen" else peak["extra_beurten"]
-            print(f"  {number}. {peak['naam']:<32} {extra:+d}")
+            logger.info("  %d. %-32s %+d", number, peak["naam"], extra)
 
 
 if __name__ == "__main__":

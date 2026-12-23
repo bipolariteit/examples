@@ -42,7 +42,7 @@ omdat de tekst niet in de openbare data zit. Alles daarna wel: de aantallen per 
 ## Draaien
 
 ```
-python cliches.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run cliches.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: alleen Python 3 (standaardbibliotheek). Schrijft `cliches.json` en toont de twee lijsten.
+Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `cliches.json` en toont de twee lijsten.

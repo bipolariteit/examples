@@ -4,7 +4,7 @@ De cijfers van het onderdeel "Wie interrumpeert wie" van
 [De staat van het parlement 2026](https://bipolariteit.org/staat-van-het-parlement/2026/).
 
 ```
-python interrupties.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run interrupties.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
 ## Data

@@ -20,7 +20,7 @@ De verdeling van de weken over de gebieden van de plenaire kaart en de recessen 
 ## Draaien
 
 ```
-python tijdlijn.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run tijdlijn.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: alleen Python 3 (standaardbibliotheek). Schrijft `tijdlijn.json` en toont de drukste week.
+Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `tijdlijn.json` en toont de drukste week.

@@ -33,4 +33,4 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 uv run onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-Nodig: [uv](https://docs.astral.sh/uv/) (haalt pandas zelf op), of Python 3 met pandas. Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.
+Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `onderbrekingen.json` en toont de eerste van elke lijst.

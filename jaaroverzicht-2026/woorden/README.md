@@ -4,7 +4,7 @@ De cijfers van het onderdeel "Hip in de Kamer" van
 [De staat van het parlement 2026](https://bipolariteit.org/staat-van-het-parlement/2026/).
 
 ```
-python woorden.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run woorden.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
 ## Data

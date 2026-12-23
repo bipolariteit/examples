@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pandas>=2"]
+# ///
 """
 Narekenen van "Op welke uren wordt er gedebatteerd" van het jaaroverzicht van bipolariteit.org.
 
@@ -6,43 +10,42 @@ soort, het begin en het einde. Een debat telt voor elk uur waarin het liep, naar
 duurde; een debat over middernacht telt ook bij de uren na middernacht.
 
 Gebruik:
-    python klok.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    python klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run klok.py --data ../../../data/export/gepubliceerd/jaaroverzicht
+    uv run klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 """
 
 import argparse
-import csv
-import io
 import json
-import urllib.request
-from datetime import datetime, timedelta
+import logging
 from pathlib import Path
+
+import pandas as pd
 
 # Debatvormen die in het rapport als plenair tellen; alle andere zijn commissiedebatten.
 PLENARY = {"Plenair debat", "Vragenuur", "Interpellatiedebat"}
 
+logger = logging.getLogger(__name__)
 
-def read(source, name):
-    """De tekst van een bestand in een map of onder een URL."""
-    if str(source).startswith("http"):
-        with urllib.request.urlopen(f"{str(source).rstrip('/')}/{name}") as response:
-            return response.read().decode("utf-8")
-    return (Path(source) / name).read_text(encoding="utf-8")
+
+def hour_parts(begin, end):
+    """De uren waarin een debat liep, met per uur het deel (in uren) dat het duurde."""
+    # De hele uren rond het debat, afgekapt op begin en einde; de verschillen zijn de delen per uur.
+    edges = pd.date_range(begin.floor("h"), end.ceil("h"), freq="h").to_series(index=None).clip(begin, end)
+    parts = edges.diff().shift(-1).dt.total_seconds() / 3600
+    return pd.DataFrame({"uur": edges.dt.hour, "duur": parts}).iloc[:-1]
 
 
 def clock(rows):
     """Uren debat per uur van de dag (0 tot en met 23), plenair en in commissies."""
-    hours = {"plenair": [0.0] * 24, "commissie": [0.0] * 24}
-    for row in rows:
-        kind = "plenair" if row["soort"] in PLENARY else "commissie"
-        moment = datetime.fromisoformat(row["begin"])
-        end = datetime.fromisoformat(row["einde"])
-        while moment < end:
-            next_hour = moment.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
-            part = min(end, next_hour)
-            hours[kind][moment.hour] += (part - moment).total_seconds() / 3600
-            moment = part
-    return {kind: [round(h, 1) for h in values] for kind, values in hours.items()}
+    kinds = rows["soort"].isin(PLENARY).map({True: "plenair", False: "commissie"})
+    begins, ends = pd.to_datetime(rows["begin"]), pd.to_datetime(rows["einde"])
+    parts = pd.concat(
+        [hour_parts(begin, end).assign(soort=kind) for kind, begin, end in zip(kinds, begins, ends, strict=True)]
+    )
+    table = parts.groupby(["soort", "uur"])["duur"].sum().unstack(fill_value=0)
+    # Ook uren zonder debat staan in de uitkomst, als nul.
+    table = table.reindex(index=["plenair", "commissie"], columns=range(24), fill_value=0)
+    return {kind: [round(hours, 1) for hours in table.loc[kind].tolist()] for kind in table.index}
 
 
 def main():
@@ -50,13 +53,16 @@ def main():
     parser.add_argument("--data", required=True, help="map of URL met debatten-tijden.csv")
     parser.add_argument("--out", type=Path, default=Path("klok.json"))
     args = parser.parse_args()
-    rows = list(csv.DictReader(io.StringIO(read(args.data, "debatten-tijden.csv"))))
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    rows = pd.read_csv(f"{args.data.rstrip('/')}/debatten-tijden.csv")
     result = clock(rows)
     args.out.write_text(json.dumps(result, indent=1), encoding="utf-8")
-    print(f"{len(rows)} debatten")
+    logger.info("%d debatten", len(rows))
     for kind, values in result.items():
         peak = values.index(max(values))
-        print(f"{kind}: {sum(values):.0f} uur, het drukst tussen {peak}:00 en {peak + 1}:00 ({values[peak]:.0f} uur)")
+        logger.info(
+            "%s: %.0f uur, het drukst tussen %d:00 en %d:00 (%.0f uur)", kind, sum(values), peak, peak + 1, values[peak]
+        )
 
 
 if __name__ == "__main__":
