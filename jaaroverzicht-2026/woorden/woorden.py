@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 def load(source):
     """(beurten per woord (rij) en jaar (kolom), beurten in totaal per jaar)."""
     base = source.rstrip("/")
+    # Zonder keep_default_na=False zou een woord als 'nan' of 'null' als ontbrekend worden gelezen.
     usage = pd.read_csv(f"{base}/woorden-per-jaar.csv.gz", index_col="woord", keep_default_na=False)
     turns = pd.read_json(f"{base}/beurten-per-jaar.json", typ="series", convert_axes=False)
     return usage, turns

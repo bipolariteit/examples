@@ -65,12 +65,15 @@ def find_peaks(xy, in_year, levels, names, parents, n, falling=False):
         hist = np.histogram2d(points[:, 0], points[:, 1], bins=BINS, range=list(zip(low, high, strict=True)))[0]
         return gaussian_filter(hist, SIGMA)
 
+    # Verwacht: het aandeel van het jaar in alle beurten, toegepast op de dichtheid op elke plek.
     base = in_year.mean()
     sign = -1 if falling else 1
     excess = sign * (density(xy[in_year]) - base * density(xy))
+    # Een piek is een cel die de hoogste is in zijn omgeving en boven nul ligt.
     maxima = np.argwhere((excess == maximum_filter(excess, size=PEAK_SIZE)) & (excess > 0))
     found, seen = [], set()
     for ix, iy in sorted(maxima.tolist(), key=lambda m: -excess[m[0], m[1]]):
+        # De beurten rond de piek, en welk deel daarvan uit het jaar komt.
         centre = low + cell * [ix, iy]
         near = (((xy - centre) / cell) ** 2).sum(axis=1) < (2 * SIGMA) ** 2
         year = near & in_year
@@ -83,9 +86,11 @@ def find_peaks(xy, in_year, levels, names, parents, n, falling=False):
         carriers = [k for k, value in deviation.items() if value > 0 and value >= 0.5 * max(deviation.values())]
         if not carriers:
             continue
+        # Van de gebieden die de afwijking dragen het diepste niveau, en daarbinnen de grootste afwijking.
         key = max(carriers, key=lambda k: (k[0], deviation[k]))
         if key in seen:
             continue
+        # Het gebied als geheel moet dezelfde kant op afwijken als de piek.
         member = levels[:, key[0]] == key[1]
         if sign * ((member & in_year).sum() - base * member.sum()) <= 0:
             continue

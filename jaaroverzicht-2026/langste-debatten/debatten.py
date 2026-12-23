@@ -40,6 +40,7 @@ logger = logging.getLogger(__name__)
 def longest(rows, year, n=10):
     """De `n` langste debatten: delen van hetzelfde onderwerp en dezelfde soort tellen samen."""
     rows = rows[rows["begin"].str.startswith(str(year)) & (rows["onderwerp"] != "")]
+    # Begrotingen, beschouwingen, formatiedebatten en het vragenuur tellen niet mee.
     rows = rows[~rows["onderwerp"].str.contains(DEBATE_FORMAT)].sort_values("begin", kind="stable")
     rows = rows.assign(
         onderwerp=rows["onderwerp"].str.replace(CONTINUATION, "", regex=True).str.strip(),
@@ -47,7 +48,9 @@ def longest(rows, year, n=10):
         eind=pd.to_datetime(rows["einde"]),
     ).sort_values(["onderwerp", "soort"], kind="stable")
     key = ["onderwerp", "soort"]
+    # Het laatste einde van de eerdere delen met hetzelfde onderwerp en dezelfde soort.
     previous_end = rows.groupby(key)["eind"].cummax().groupby([rows[k] for k in key]).shift()
+    # Een nieuw debat begint als er geen eerder deel is of het gat te groot is; cumsum nummert ze.
     debates = rows.assign(
         debat=(previous_end.isna() | (rows["start"] - previous_end > MAX_GAP)).cumsum(),
         minuten=(rows["eind"] - rows["start"]).dt.total_seconds() / 60,

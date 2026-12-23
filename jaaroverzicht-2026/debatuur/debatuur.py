@@ -30,13 +30,16 @@ logger = logging.getLogger(__name__)
 def flows(rows):
     """De stromen van het sankey in uren: debatvorm -> termijn -> wie sprak -> beleidsterrein."""
     columns = dict(zip(("aandeel_kamerleden", "aandeel_bewindslieden", "aandeel_voorzitter"), SPEAKERS, strict=True))
+    # Zonder microfoontijden is niet bekend wie er sprak.
     measured = rows["aandeel_kamerleden"].notna()
+    # Van drie kolommen met aandelen naar een regel per spreker, met zijn deel van de uren.
     spoke = rows[measured].melt(
         id_vars=["termijn", "terrein", "uren"], value_vars=list(columns), var_name="spreker", value_name="aandeel"
     )
     spoke = spoke.assign(spreker=spoke["spreker"].map(columns), uren=spoke["uren"] * spoke["aandeel"])
     spoke = pd.concat([spoke, rows[~measured].assign(spreker="Niet gemeten")])
     links = []
+    # Elke laag van het sankey is dezelfde optelling over een ander paar kolommen.
     for table, source, target in (
         (rows, "vorm", "termijn"),
         (spoke, "termijn", "spreker"),

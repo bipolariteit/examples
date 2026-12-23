@@ -29,6 +29,7 @@ logger = logging.getLogger(__name__)
 
 def hour_parts(begin, end):
     """De uren waarin een debat liep, met per uur het deel (in uren) dat het duurde."""
+    # De hele uren rond het debat, afgekapt op begin en einde; de verschillen zijn de delen per uur.
     edges = pd.date_range(begin.floor("h"), end.ceil("h"), freq="h").to_series(index=None).clip(begin, end)
     parts = edges.diff().shift(-1).dt.total_seconds() / 3600
     return pd.DataFrame({"uur": edges.dt.hour, "duur": parts}).iloc[:-1]
@@ -42,6 +43,7 @@ def clock(rows):
         [hour_parts(begin, end).assign(soort=kind) for kind, begin, end in zip(kinds, begins, ends, strict=True)]
     )
     table = parts.groupby(["soort", "uur"])["duur"].sum().unstack(fill_value=0)
+    # Ook uren zonder debat staan in de uitkomst, als nul.
     table = table.reindex(index=["plenair", "commissie"], columns=range(24), fill_value=0)
     return {kind: [round(hours, 1) for hours in table.loc[kind].tolist()] for kind in table.index}
 

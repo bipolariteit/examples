@@ -30,6 +30,7 @@ logger = logging.getLogger(__name__)
 def load(source):
     """De debatten waarvan een verslag bestaat, met jaar en klokduur."""
     rows = pd.read_csv(f"{source.rstrip('/')}/debatten.csv.gz", dtype={"sprekers": str})
+    # Een debat zonder verslag heeft geen beurten en telt nergens mee.
     rows = rows[rows["verslag"] == 1].fillna({"onderwerp": "", "sprekers": ""})
     rows["jaar"] = rows["begin"].str[:4].astype(int)
     begin, end = pd.to_datetime(rows["begin"]), pd.to_datetime(rows["einde"])
@@ -49,6 +50,7 @@ def figures(rows, year):
                 "debatten": len(debates),
                 "uren": round(sum(debates["uren"].tolist())),
                 "beurten": turns,
+                # Sprekers staan als nummers met spaties ertussen; iedereen telt per jaar één keer.
                 "sprekers": int(debates["sprekers"].astype(str).str.split().explode().nunique()),
                 "woorden": words,
                 "interrupties": interruptions,
@@ -62,6 +64,7 @@ def figures(rows, year):
 def interruption_peak(rows, year):
     """Het debat van minstens een uur met de meeste interrupties per minuut."""
     debates = rows[(rows["jaar"] == year) & (rows["interrupties"] > 0)]
+    # Klokduur van begin tot eind, schorsingen inbegrepen.
     debates = debates.assign(minuten=(debates["uren"] * 60).round().astype(int))
     debates = debates[debates["minuten"] >= MIN_PEAK_MINUTES]
     if debates.empty:

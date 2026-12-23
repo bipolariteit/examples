@@ -27,7 +27,9 @@ logger = logging.getLogger(__name__)
 def sides(data):
     """Per combinatie van onderwerp en partij de kant: "voor", "tegen" of "beide"."""
     top, bottom = data["kanten_regels"]["aandeel"]
+    # Een regel per partij per onderwerp.
     pairs = pd.json_normalize(data["kanten"], "partijen", ["naam"], meta_prefix="onderwerp_")
+    # Vergelijk in hele getallen (voor * 3 >= 2 * totaal), zodat precies twee derde niet door afronding wegvalt.
     enough = (pairs[["voor", "tegen"]] * bottom).ge(top * (pairs["voor"] + pairs["tegen"]), axis=0)
     pairs["kant"] = np.select([enough["voor"], enough["tegen"]], ["voor", "tegen"], "beide")
     return pairs

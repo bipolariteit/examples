@@ -46,6 +46,7 @@ def load(source):
     """(beurten per cliché (rij) en jaar (kolom), beurten in totaal per jaar)."""
     base = source.rstrip("/")
     rows = pd.read_csv(f"{base}/cliches-beurten.csv.gz", dtype=str)
+    # Eén regel in het bestand is één beurt met een cliché; de kruistabel telt ze per cliché en jaar.
     usage = pd.crosstab(rows["cliche"], rows["datum"].str[:4])
     turns = pd.read_json(f"{base}/beurten-per-jaar.json", typ="series", convert_axes=False)
     return usage, turns
@@ -54,12 +55,14 @@ def load(source):
 def build(usage, turns, year):
     base = [str(y) for y in range(FIRST_BASE_YEAR, year)]
     in_year = usage[str(year)]
+    # Alleen clichés die in het jaar zelf en over alle jaren vaak genoeg voorkomen.
     selected = usage[(in_year >= MIN_IN_YEAR) & (usage.sum(axis=1) >= MIN_TOTAL)]
     # Beurten waarin het cliché staat per 10.000 beurten van dat jaar.
     rates = selected / turns[selected.columns] * 10000
     items = []
     for cliche, counts in selected.iterrows():
         seen = counts[counts > 0]
+        # Gebruikelijk: het gemiddelde tempo over de basisjaren; een jaar zonder het cliché telt als nul.
         usual = sum(rates.loc[cliche].reindex(base, fill_value=0).tolist()) / len(base)
         current = float(rates.at[cliche, str(year)])
         items.append(
@@ -74,6 +77,7 @@ def build(usage, turns, year):
             }
         )
     items.sort(key=lambda item: (-item["beurten_jaar"], item["cliche"]))
+    # Opkomend: duidelijk vaker dan gebruikelijk. Zonder eerdere jaren is er geen verhouding en staat het bovenaan.
     rising = [
         item
         for item in items

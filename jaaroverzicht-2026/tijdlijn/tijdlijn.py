@@ -30,6 +30,7 @@ def weeks(rows, year):
     rows = rows[rows["begin"].str.startswith(str(year))]
     begin, end = pd.to_datetime(rows["begin"]), pd.to_datetime(rows["einde"])
     iso = begin.dt.isocalendar()
+    # Nachtelijk: het debat eindigt op een latere dag dan het begon.
     debates = pd.DataFrame(
         {
             "week": iso["year"].astype(str) + "-W" + iso["week"].astype(str).str.zfill(2),

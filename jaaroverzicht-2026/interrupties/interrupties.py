@@ -39,12 +39,14 @@ def load(source):
 
 def count_pairs(events):
     """Het aantal interrupties per (wie, wie wordt onderbroken) tussen Kamerleden, en de partij per naam."""
+    # Alleen Kamerleden met een naam doen mee; hun laatst genoemde partij geldt.
     member = (events["rol"] == "kamerlid") & (events["naam"] != "")
     party = events[member & (events["partij"] != "")].groupby("naam")["partij"].last().to_dict()
     # Het woord is van de laatste spreker als dat een Kamerlid is, tot een pauze of een nieuw debatdeel.
     holder = events["naam"].where(member, "").where(events["type"] == "speaker")
     holder = holder.mask(events["type"].isin(RESET_EVENTS), "").groupby(events["debat"], sort=False).ffill().fillna("")
     hit = events[(events["type"] == "interrupter") & member].assign(doel=holder)
+    # Een interruptie van jezelf of zonder Kamerlid aan het woord telt niet.
     hit = hit[(hit["doel"] != "") & (hit["doel"] != hit["naam"])]
     return hit.groupby(["naam", "doel"]).size(), party
 
@@ -55,6 +57,7 @@ def analyse(events):
     duos["van_partij"] = duos["van"].map(party).fillna("")
     duos["naar_partij"] = duos["naar"].map(party).fillna("")
     order, ascending = ["aantal", "van", "naar"], [False, True, True]
+    # Per partij de grootste duo's, eerst als onderbreker en dan als onderbrokene.
     largest = {
         side: {
             name: group.sort_values(order, ascending=ascending)[["van", "naar", "aantal"]]

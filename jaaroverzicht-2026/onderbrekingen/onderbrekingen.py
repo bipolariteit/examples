@@ -58,6 +58,7 @@ def measure(events):
 
 def busiest_window(interruptions):
     """Per regel: het aantal interrupties in de vijf minuten tot en met deze, en het begin van dat venster."""
+    # De momenten staan op tijd: searchsorted vindt de eerste interruptie die nog binnen het venster valt.
     moments = interruptions["moment"].reset_index(drop=True)
     first = moments.searchsorted(moments - WINDOW)
     return pd.DataFrame(
@@ -84,12 +85,15 @@ def fragment(debates, row, seconds_before=0, **extra):
 
 def rank(debates, events, role):
     """Per naam met deze rol: uren aan het woord, aantal interrupties, drukste moment en langste beurt."""
+    # Wie in een debat deze rol had, met de naam: tellen gaat op naam, want een persoon kan meer id's hebben.
     ids = events.loc[events["rol"] == role, ["debat", "persoon"]].drop_duplicates()
     names = events[events["naam"] != ""].groupby(["debat", "persoon"])["naam"].last().reset_index()
     who = ids.merge(names, on=["debat", "persoon"])
+    # Spreektijd is alleen de tijd van eigen beurten.
     turns = events[events["type"] == "speaker"].drop(columns="naam")
     turns = turns.merge(who, on=["debat", "persoon"])
 
+    # Een interruptie telt bij degene die op dat moment het woord had.
     hit = events.loc[events["type"] == "interrupter", ["debat", "aan_het_woord", "moment", "volgorde"]]
     hit = hit.merge(who, left_on=["debat", "aan_het_woord"], right_on=["debat", "persoon"])
     windows = [busiest_window(group) for _, group in hit.groupby(["debat", "persoon"], sort=False)]
@@ -100,6 +104,7 @@ def rank(debates, events, role):
     longest = turns.loc[turns.groupby("naam")["seconden"].idxmax()].set_index("naam")
     busiest = hit.loc[hit.groupby("naam")["aantal"].idxmax()].set_index("naam")
 
+    # Per persoon de cijfers met twee fragmenten: het drukste venster en de langste beurt.
     people = []
     for name, total in hours.to_dict().items():
         busy = calm = None
@@ -136,6 +141,7 @@ def analyse(debates, events):
             for person in rank(debates, events, role)
         ]
     ministers, members = lists["bewindspersoon"], lists["kamerlid"]
+    # De drempels komen na het tellen, zodat de bewindslieden die afvallen genoemd kunnen worden.
     dropped = sorted(
         ((p["totaal"], p["naam"]) for p in ministers if p["totaal"] < MIN_HOURS["bewindspersoon"]), reverse=True
     )
