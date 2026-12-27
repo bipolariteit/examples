@@ -6,8 +6,9 @@
 Narekenen van "Hoe bipolair was het debat" van het jaaroverzicht van bipolariteit.org.
 
 Leest alleen openbare data (kanten-argumenten.json uit bipolariteit-data, map `jaaroverzicht/`): per onderwerp en
-partij (met minstens `minimum_argumenten` voor of tegen, bij abortus 3) het aantal voor- en tegenargumenten. De kant van een partij volgt uit de regel in het bestand: staat
-minstens twee derde van de argumenten aan één kant, dan noemt de partij bijna altijd die kant, anders beide.
+partij (met minstens `minimum_argumenten`, bij abortus 3) het aantal argumenten voor, tegen en zonder duidelijk
+standpunt. De kant van een partij volgt uit de regel in het bestand: staat
+minstens twee derde van de argumenten aan één kant (ook die zonder duidelijk standpunt tellen mee), dan noemt de partij bijna altijd die kant, anders beide.
 Het labelen van de argumenten is gedaan door een taalmodel en is hier niet na te rekenen.
 
 Gebruik:
@@ -30,7 +31,9 @@ def sides(data):
     # Een regel per partij per onderwerp.
     pairs = pd.json_normalize(data["kanten"], "partijen", ["naam"], meta_prefix="onderwerp_")
     # Vergelijk in hele getallen (voor * 3 >= 2 * totaal), zodat precies twee derde niet door afronding wegvalt.
-    enough = (pairs[["voor", "tegen"]] * bottom).ge(top * (pairs["voor"] + pairs["tegen"]), axis=0)
+    enough = (pairs[["voor", "tegen"]] * bottom).ge(
+        top * (pairs["voor"] + pairs["tegen"] + pairs["onduidelijk"]), axis=0
+    )
     pairs["kant"] = np.select([enough["voor"], enough["tegen"]], ["voor", "tegen"], "beide")
     return pairs
 
