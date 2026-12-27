@@ -43,12 +43,12 @@ cd jaaroverzicht-2026/klok
 uv run klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
 ```
 
-De data bij het jaarrapport 2026 staat ook vast op Zenodo, onder
-[10.5281/zenodo.25526434](https://doi.org/10.5281/zenodo.25526434). Die versie verandert niet meer en is de bron
-om naar te verwijzen:
+De data bij het jaarrapport 2026 staat ook vast op Zenodo. Verwijs naar
+[10.5281/zenodo.25526433](https://doi.org/10.5281/zenodo.25526433): die DOI geldt voor alle versies en komt uit bij de
+nieuwste. Bestanden ophalen gaat per versie, die niet meer verandert:
 
 ```
-uv run klok.py --data https://zenodo.org/records/25526434/files
+uv run klok.py --data https://zenodo.org/records/25686392/files
 ```
 
 Elk script schrijft een JSON-bestand met de lijsten en toont de eerste regels in de terminal. De uitkomst is
