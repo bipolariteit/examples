@@ -45,7 +45,3 @@ met een week aan verslagen, het tellen met de verslagen vanaf 2018 die al eerder
 
 De vijf woorden in het rapport zijn met de hand uit deze lijst gekozen. Ook het gebruik van "modellenwerkelijkheid" in
 2015 is met de hand opgezocht, in een verslag van de Tweede Kamer.
-
-## Uitleg per woord
-
-De korte uitleg bij elk woord in het jaarrapport is door een taalmodel geschreven.
