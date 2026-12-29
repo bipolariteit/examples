@@ -60,17 +60,18 @@ def draw(words, year, target):
     text(30, 30, f"Opkomende woorden in de Tweede Kamer, {year}", 24)
     text(30, 58, f"Minstens drie keer zo vaak als gemiddeld in {FIRST_YEAR}–{year - 1}", 14, GREY)
 
-    text(30, 92, "Selectie van 5 trending woorden (per 10.000 beurten)", 15)
+    text(30, 92, f"Selectie van 5 trending woorden (per 10.000 beurten, {FIRST_YEAR}–{year})", 15)
     years = list(range(FIRST_YEAR, year + 1))
     for column, word in enumerate(SELECTION):
         row = words.loc[word]
         x = 30 + column * 196
         text(x, 118, word, 14)
-        line = figure.add_axes(((x + 22) / SIZE, 1 - 214 / SIZE, 150 / SIZE, 80 / SIZE))
-        sns.lineplot(x=years, y=row[[f"per10000_{y}" for y in years]].astype(float).to_numpy(), ax=line, color=BLUE)
-        line.set_xticks([years[0], years[-1]])
-        line.set_ylim(bottom=0)
-        line.tick_params(labelsize=points(11), pad=-2)
+        line = figure.add_axes((x / SIZE, 1 - 214 / SIZE, 150 / SIZE, 80 / SIZE))
+        values = row[[f"per10000_{y}" for y in years]].astype(float).to_numpy()
+        sns.lineplot(x=years, y=values, ax=line, color=BLUE)
+        line.plot(years[-1], values[-1], "o", color=BLUE, markersize=5, clip_on=False)
+        line.set_ylim(0, values.max() * 1.1)
+        line.axis("off")  # sparkline: alleen het verloop
         text(x, 240, f"{row[f'beurten_{year}']} beurten, {row['sprekers']} sprekers", 12, GREY)
 
     text(30, 276, "Top 100", 15)
