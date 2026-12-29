@@ -65,7 +65,7 @@ def draw(words, year, target):
     text(30, 30, f"Opkomende woorden in de Tweede Kamer, {year}", 28, font=HEADING)
     text(30, 58, f"Minstens drie keer zo vaak als gemiddeld in {FIRST_YEAR}–{year - 1}", 14, GREY, font=PROSE)
 
-    text(30, 92, f"Selectie van 5 trending woorden (per 10.000 beurten, {FIRST_YEAR}–{year})", 16, font=HEADING)
+    text(30, 92, f"Selectie van 5 trending woorden ({FIRST_YEAR}–{year})", 16, font=HEADING)
     years = list(range(FIRST_YEAR, year + 1))
     for column, word in enumerate(SELECTION):
         row = words.loc[word]
