@@ -43,6 +43,8 @@ Het aantal sprekers kan een of twee hoger uitvallen dan bij ons, omdat een naam 
 Verslagen worden na publicatie nog gecorrigeerd, dus later ophalen kan kleine verschillen geven. Het ophalen is getest
 met een week aan verslagen, het tellen met de verslagen vanaf 2018 die al eerder waren opgehaald.
 
+De lettertypen in `fonts/` zijn Archivo en Literata, onder de SIL Open Font License (zie de OFL-bestanden daar).
+
 ## Met de hand
 
 De vijf woorden in het rapport zijn met de hand uit deze lijst gekozen. Ook het gebruik van "modellenwerkelijkheid" in
