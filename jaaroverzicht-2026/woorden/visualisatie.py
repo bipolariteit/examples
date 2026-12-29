@@ -6,7 +6,7 @@
 Tekent de afbeelding van 1024 x 1024 met de top 100 van opkomende woorden, uit de uitvoer van `opkomend.py`.
 
 Gebruik:
-    uv run plaat.py --data opkomend-2026.csv --year 2026
+    uv run visualisatie.py --data opkomend-2026.csv --year 2026
 """
 
 import argparse
