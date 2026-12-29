@@ -19,11 +19,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+from matplotlib.font_manager import FontProperties
 from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Wedge
 
 # Met de hand gekozen uit de lijst.
 SELECTION = ["modellenwerkelijkheid", "vraagcreatie", "hyperfocus", "netbewust", "middenmachten"]
 FIRST_YEAR = 2018
+# De lettertypen van bipolariteit.org (Open Font License, zie fonts/).
+FONTS = Path(__file__).resolve().parent / "fonts"
+TABLE, HEADING, PROSE = "Archivo-Regular", "Archivo-Bold", "Literata-Regular"
 SIZE = 1024
 ROWS = 25
 BLUE, INK, GREY = sns.color_palette("deep")[0], "#222222", "#777777"
@@ -54,37 +58,38 @@ def draw(words, year, target):
     page.set_ylim(SIZE, 0)  # y loopt naar beneden, zoals in beeldpunten
     page.axis("off")
 
-    def text(x, y, value, size, colour=INK, **options):
-        page.text(x, y, value, fontsize=points(size), color=colour, va="center", **options)
+    def text(x, y, value, size, colour=INK, font=TABLE, **options):
+        face = FontProperties(fname=FONTS / f"{font}.ttf", size=points(size))
+        page.text(x, y, value, fontproperties=face, color=colour, va="center", **options)
 
-    text(30, 30, f"Opkomende woorden in de Tweede Kamer, {year}", 24)
-    text(30, 58, f"Minstens drie keer zo vaak als gemiddeld in {FIRST_YEAR}–{year - 1}", 14, GREY)
+    text(30, 30, f"Opkomende woorden in de Tweede Kamer, {year}", 28, font=HEADING)
+    text(30, 58, f"Minstens drie keer zo vaak als gemiddeld in {FIRST_YEAR}–{year - 1}", 14, GREY, font=PROSE)
 
-    text(30, 92, f"Selectie van 5 trending woorden (per 10.000 beurten, {FIRST_YEAR}–{year})", 15)
+    text(30, 92, f"Selectie van 5 trending woorden (per 10.000 beurten, {FIRST_YEAR}–{year})", 16, font=HEADING)
     years = list(range(FIRST_YEAR, year + 1))
     for column, word in enumerate(SELECTION):
         row = words.loc[word]
         x = 30 + column * 196
         text(x, 118, word, 14)
-        line = figure.add_axes((x / SIZE, 1 - 214 / SIZE, 150 / SIZE, 80 / SIZE))
+        line = figure.add_axes((x / SIZE, 1 - 196 / SIZE, 150 / SIZE, 56 / SIZE))
         values = row[[f"per10000_{y}" for y in years]].astype(float).to_numpy()
         sns.lineplot(x=years, y=values, ax=line, color=BLUE)
         line.plot(years[-1], values[-1], "o", color=BLUE, markersize=5, clip_on=False)
-        line.set_ylim(0, values.max() * 1.1)
+        line.set_ylim(-values.max() * 0.15, values.max() * 1.15)
         line.axis("off")  # sparkline: alleen het verloop
-        text(x, 240, f"{row[f'beurten_{year}']} beurten, {row['sprekers']} sprekers", 12, GREY)
+        text(x, 224, f"{row[f'beurten_{year}']} beurten, {row['sprekers']} sprekers", 12, GREY)
 
-    text(30, 276, "Top 100", 15)
+    text(30, 262, "Top 100", 16, font=HEADING)
     width = (SIZE - 60) / 4
     for column in range(4):
         right = 30 + (column + 1) * width - 16
-        balloon(page, right - 30, 286)
-        person(page, right, 286)
+        balloon(page, right - 30, 272)
+        person(page, right, 272)
     for index, (word, row) in enumerate(words.head(4 * ROWS).iterrows()):
         column, line_number = divmod(index, ROWS)
         left = 30 + column * width
         right = left + width - 16
-        y = 306 + line_number * 26.4
+        y = 294 + line_number * 26.8
         colour = BLUE if word in SELECTION else INK
         text(left + 20, y, index + 1, 10, GREY, ha="right")
         text(left + 24, y, word, 11.5 if len(word) > 20 else 13, colour)
