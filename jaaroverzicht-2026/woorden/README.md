@@ -16,8 +16,35 @@ uv run woorden.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-d
 Een beurt is één keer aan het woord zijn, zonder de voorzitter. Een woord telt per beurt één keer en alleen als het
 letterlijk zo geschreven is; "modelwerkelijkheid" telt mee onder "modellenwerkelijkheid".
 
+## De opkomende woorden opnieuw tellen uit de verslagen
+
+De volle lijst van opkomende woorden is na te tellen uit de verslagen zelf, die de Tweede Kamer openbaar maakt:
+
+```
+uv run verslagen.py --out verslagen
+uv run opkomend.py --verslagen verslagen --year 2026
+```
+
+Geteld zijn alle vergaderingen van de Tweede Kamer met een verslag, plenair en in commissies: vooral
+plenaire debatten, commissiedebatten, wetgevings- en notaoverleggen, het vragenuur en de regeling van werkzaamheden,
+en verder onder meer stemmingen, rondetafelgesprekken en technische briefings. De voorzitter telt niet mee.
+
+`verslagen.py` haalt met Scrapy per vergadering vanaf 2018 de meest afgewerkte versie van het verslag op. Dat zijn
+enkele duizenden bestanden en enkele gigabytes. `opkomend.py` telt daarna en schrijft `opkomend-2026.csv`.
+
+Een woord is opkomend als het in het jaar, per 10.000 beurten, minstens drie keer zo vaak viel als gemiddeld in
+2018 tot en met het jaar ervoor, in minstens 25 beurten. Per woord staat erbij hoeveel sprekers het gebruikten. Namen zijn
+weggelaten: woorden die meestal met een hoofdletter midden in een zin staan, en een korte lijst die met de hand is
+ingedeeld (`NAMES` in `opkomend.py`). Verbuigingen en meervouden tellen apart.
+
+Het aantal sprekers kan een of twee hoger uitvallen dan bij ons, omdat een naam niet altijd gelijk geschreven is.
+Verslagen worden na publicatie nog gecorrigeerd, dus later ophalen kan kleine verschillen geven. Het ophalen is getest
+met een week aan verslagen, het tellen met de verslagen vanaf 2018 die al eerder waren opgehaald.
+
+De vijf woorden van het rapport zijn geen uitkomst van deze telling: die zijn supervised uit de opkomende woorden gekozen,
+dat wil zeggen met de hand door de maker.
+
 ## Niet na te rekenen
 
-Het tellen in de tekst van de verslagen gebeurt in de pijplijn van bipolariteit.org, omdat die tekst niet openbaar
-is. De keuze van de vijf woorden is supervised gemaakt, en de toelichtingen zijn door een taalmodel geschreven. Het
+De keuze van de vijf woorden is supervised gemaakt, en de toelichtingen zijn door een taalmodel geschreven. Het
 gebruik van "modellenwerkelijkheid" in 2015 is met de hand gevonden in het verslag van de Tweede Kamer.
