@@ -163,6 +163,7 @@ def rising(counts, year):
                 "verhouding": round(ratio, 1) if ratio else "",
                 "sprekers": len(speakers[word]),
                 **{f"beurten_{y}": per_year[y][word] for y in [*base, str(year)]},
+                **{f"per10000_{y}": round(per_year[y][word] / turns[y] * 10000, 3) for y in [*base, str(year)]},
             }
         )
     result.sort(key=lambda item: (-item[f"beurten_{year}"], item["woord"]))
