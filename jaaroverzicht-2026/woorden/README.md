@@ -23,6 +23,7 @@ De volle lijst van opkomende woorden is na te tellen uit de verslagen zelf, die 
 ```
 uv run verslagen.py --out verslagen
 uv run opkomend.py --verslagen verslagen --year 2026
+uv run plaat.py --data opkomend-2026.csv
 ```
 
 Geteld zijn alle vergaderingen van de Tweede Kamer met een verslag, plenair en in commissies: vooral
@@ -30,7 +31,8 @@ plenaire debatten, commissiedebatten, wetgevings- en notaoverleggen, het vragenu
 en verder onder meer stemmingen, rondetafelgesprekken en technische briefings. De voorzitter telt niet mee.
 
 `verslagen.py` haalt met Scrapy per vergadering vanaf 2018 de meest afgewerkte versie van het verslag op. Dat zijn
-enkele duizenden bestanden en enkele gigabytes. `opkomend.py` telt daarna en schrijft `opkomend-2026.csv`.
+enkele duizenden bestanden en enkele gigabytes. `opkomend.py` telt daarna en schrijft `opkomend-2026.csv`. `plaat.py` tekent daaruit
+met pandas en seaborn de afbeelding `top100.png`.
 
 Een woord is opkomend als het in het jaar, per 10.000 beurten, minstens drie keer zo vaak viel als gemiddeld in
 2018 tot en met het jaar ervoor, in minstens 25 beurten. Per woord staat erbij hoeveel sprekers het gebruikten. Namen zijn
