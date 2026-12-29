@@ -41,10 +41,11 @@ Het aantal sprekers kan een of twee hoger uitvallen dan bij ons, omdat een naam 
 Verslagen worden na publicatie nog gecorrigeerd, dus later ophalen kan kleine verschillen geven. Het ophalen is getest
 met een week aan verslagen, het tellen met de verslagen vanaf 2018 die al eerder waren opgehaald.
 
-De vijf woorden van het rapport zijn geen uitkomst van deze telling: de maker heeft ze met de hand uit de opkomende
-woorden geselecteerd (supervised).
+## Met de hand
 
-## Niet na te rekenen
+De vijf woorden in het rapport zijn met de hand uit deze lijst gekozen. Ook het gebruik van "modellenwerkelijkheid" in
+2015 is met de hand opgezocht, in een verslag van de Tweede Kamer.
 
-Het gebruik van "modellenwerkelijkheid" in 2015 is met de hand gevonden in het verslag van de Tweede Kamer. Los van de
-keuze van de woorden: de korte uitleg bij elk woord in het jaarrapport is door een taalmodel geschreven.
+## Uitleg per woord
+
+De korte uitleg bij elk woord in het jaarrapport is door een taalmodel geschreven.
