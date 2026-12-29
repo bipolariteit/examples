@@ -99,7 +99,7 @@ def draw(words, year, target):
     text(
         30,
         980,
-        f"Bron: verslagen van de Tweede Kamer tot en met 17 december {year}: plenaire debatten, "
+        f"Bron: verslagen van de Tweede Kamer uit heel {year}: plenaire debatten, "
         "commissiedebatten, wetgevings- en notaoverleggen,",
         11.5,
         GREY,
