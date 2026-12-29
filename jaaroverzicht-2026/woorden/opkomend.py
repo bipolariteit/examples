@@ -188,7 +188,13 @@ def main():
         writer.writeheader()
         writer.writerows(words)
     for position, item in enumerate(words[: args.top], start=1):
-        logger.info("%3d  %-28s %5d beurten %4d sprekers", position, item["woord"], item[f"beurten_{args.year}"], item["sprekers"])
+        logger.info(
+            "%3d  %-28s %5d beurten %4d sprekers",
+            position,
+            item["woord"],
+            item[f"beurten_{args.year}"],
+            item["sprekers"],
+        )
     logger.info("%d verslagen, %d opkomende woorden in %s", len(tasks), len(words), target)
 
 
