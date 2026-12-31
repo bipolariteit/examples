@@ -45,6 +45,17 @@ met een week aan verslagen, het tellen met de verslagen vanaf 2018 die al eerder
 
 De lettertypen in `fonts/` zijn Archivo en Literata, onder de SIL Open Font License (zie de OFL-bestanden daar).
 
+## Verdwenen woorden
+
+```
+uv run opkomend.py --verslagen verslagen --year 2026 --verdwenen
+uv run visualisatie.py --data verdwenen-2026.csv --verdwenen --out top100-verdwenen.png
+```
+
+Een woord is verdwenen als het in het jaar, per 10.000 beurten, hoogstens een derde zo vaak viel als gemiddeld in
+2018 tot en met het jaar ervoor, terwijl dat gemiddelde goed is voor minstens 25 beurten in het jaar. De volgorde is
+die van het grootste tekort in beurten. Namen zijn op dezelfde manier weggelaten als bij de opkomende woorden.
+
 ## Met de hand
 
 De vijf woorden in het rapport zijn met de hand uit deze lijst gekozen. Ook het gebruik van "modellenwerkelijkheid" in

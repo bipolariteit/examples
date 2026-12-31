@@ -33,7 +33,7 @@ MIN_RATIO = 3.0
 MAX_CAPITALIZED = 0.3  # vaker met een hoofdletter midden in de zin: een naam
 # Met de hand als naam ingedeeld, omdat de hoofdletterregel ze niet vangt.
 # Ook de afkortingen van ministeries en ministersposten.
-NAMES = {"pro", "braun", "bdo", "lvvn", "vro", "kgg", "bho", "vae"}
+NAMES = {"pro", "braun", "bdo", "lvvn", "vro", "kgg", "bho", "vae", "groenlinks", "pvda", "nsc", "bvnl", "lnv"}
 SPELLINGS = {"modelwerkelijkheid": "modellenwerkelijkheid"}
 WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 SENTENCE_END = '.!?:;"“”‘…\n('
@@ -81,6 +81,7 @@ def count_report(task):
     parents = {child: parent for parent in root.iter() for child in parent}
     turns, per_year = Counter(), defaultdict(Counter)
     speakers, capitalized, acronyms = defaultdict(set), Counter(), Counter()
+    all_capitalized, all_acronyms = Counter(), Counter()
     seen = set()
     for activity in root.iter(NS + "activiteit"):
         for turn in activity.iter():
@@ -97,6 +98,8 @@ def count_report(task):
             words, upper, short = words_in_turn(text)
             words = {SPELLINGS.get(word, word) for word in words}
             per_year[current].update(words)
+            all_capitalized.update(upper)
+            all_acronyms.update(short)
             if current != str(year):
                 continue
             capitalized.update(upper)
@@ -104,7 +107,7 @@ def count_report(task):
             name = tuple((speaker.findtext(NS + field) or "").strip().lower() for field in ("voornaam", "achternaam"))
             for word in words:
                 speakers[word].add(name)
-    return turns, dict(per_year), dict(speakers), capitalized, acronyms
+    return turns, dict(per_year), dict(speakers), capitalized, acronyms, all_capitalized, all_acronyms
 
 
 def best_reports(folder, year):
@@ -126,6 +129,7 @@ def best_reports(folder, year):
 def count(tasks):
     turns, per_year = Counter(), defaultdict(Counter)
     speakers, capitalized, acronyms = defaultdict(set), Counter(), Counter()
+    all_capitalized, all_acronyms = Counter(), Counter()
     with ProcessPoolExecutor() as pool:
         for number, result in enumerate(pool.map(count_report, tasks, chunksize=8), start=1):
             turns.update(result[0])
@@ -135,13 +139,15 @@ def count(tasks):
                 speakers[word] |= names
             capitalized.update(result[3])
             acronyms.update(result[4])
+            all_capitalized.update(result[5])
+            all_acronyms.update(result[6])
             if number % 500 == 0:
                 logger.info("%d van %d verslagen", number, len(tasks))
-    return turns, per_year, speakers, capitalized, acronyms
+    return turns, per_year, speakers, capitalized, acronyms, all_capitalized, all_acronyms
 
 
 def rising(counts, year):
-    turns, per_year, speakers, capitalized, acronyms = counts
+    turns, per_year, speakers, capitalized, acronyms = counts[:5]
     base = [str(y) for y in range(FIRST_BASE_YEAR, year)]
     result = []
     for word, in_year in per_year[str(year)].items():
@@ -170,10 +176,46 @@ def rising(counts, year):
     return result
 
 
+def disappeared(counts, year):
+    """Het spiegelbeeld van `rising`: gewoonlijk vaak, in `year` hoogstens een derde daarvan."""
+    turns, per_year, speakers, _, _, capitalized, acronyms = counts
+    base = [str(y) for y in range(FIRST_BASE_YEAR, year)]
+    total = Counter()
+    for y in [*base, str(year)]:
+        total.update(per_year[y])
+    result = []
+    for word, all_years in total.items():
+        usual = sum(per_year[y][word] / turns[y] for y in base) / len(base)
+        expected = usual * turns[str(year)]
+        acronym = acronyms[word] > all_years / 2
+        if (
+            word in NAMES
+            or expected < MIN_TURNS
+            or (len(word) < MIN_LETTERS and not acronym)
+            or capitalized[word] / all_years > MAX_CAPITALIZED
+        ):
+            continue
+        current = per_year[str(year)][word]
+        if current * MIN_RATIO > expected:
+            continue
+        result.append(
+            {
+                "woord": word,
+                "gebruikelijk": round(expected),
+                "sprekers": len(speakers.get(word, ())),
+                **{f"beurten_{y}": per_year[y][word] for y in [*base, str(year)]},
+                **{f"per10000_{y}": round(per_year[y][word] / turns[y] * 10000, 3) for y in [*base, str(year)]},
+            }
+        )
+    result.sort(key=lambda item: (item[f"beurten_{year}"] - item["gebruikelijk"], item["woord"]))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--verslagen", type=Path, default=Path("verslagen"), help="map met de verslagen (%(default)s)")
     parser.add_argument("--year", type=int, default=2026, help="kalenderjaar (%(default)s)")
+    parser.add_argument("--verdwenen", action="store_true", help="verdwenen in plaats van opkomende woorden")
     parser.add_argument("--top", type=int, default=100, help="aantal woorden in de terminal (%(default)s)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -182,8 +224,9 @@ def main():
     if not tasks:
         parser.error(f"geen verslagen in {args.verslagen}: draai eerst verslagen.py")
     counts = count(tasks)
-    words = rising(counts, args.year)
-    target = Path(f"opkomend-{args.year}.csv")
+    kind = "verdwenen" if args.verdwenen else "opkomend"
+    words = (disappeared if args.verdwenen else rising)(counts, args.year)
+    target = Path(f"{kind}-{args.year}.csv")
     with target.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(words[0]))
         writer.writeheader()
@@ -196,7 +239,7 @@ def main():
             item[f"beurten_{args.year}"],
             item["sprekers"],
         )
-    logger.info("%d verslagen, %d opkomende woorden in %s", len(tasks), len(words), target)
+    logger.info("%d verslagen, %d woorden (%s) in %s", len(tasks), len(words), kind, target)
 
 
 if __name__ == "__main__":
