@@ -19,7 +19,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 # Met de hand gekozen uit de lijst.
-SELECTION = ["minimumloon", "witwassen", "pensioenen", "biomassa", "belastingontwijking"]
+SELECTION = ["minimumloon", "witwassen", "pensioenen", "biomassa", "hoogleraren"]
 # Coronawoorden staan apart onderaan: alles met een van deze delen, en de woorden die met de hand zijn ingedeeld.
 CORONA_PARTS = ("corona", "covid", "vaccin", "besmet")
 CORONA = {
@@ -105,10 +105,12 @@ u { text-decoration: none; width: 22px; text-align: right; font-size: 13px; colo
 li.onze span, li.onze b, li.onze u { color: #434baa; font-weight: 800; }
 footer { font-family: Literata, serif; font-size: 13px; color: #4b5366; margin-top: 8px; }
 li.corona { background: #e4e6ea; }
+li.corona { box-shadow: -6px 0 0 #e4e6ea, 6px 0 0 #e4e6ea; }
 li.corona.eerste { position: relative; }
-li.corona.eerste::before { content: "corona: apart geteld"; position: absolute; right: 100%; top: 0; height: 1000%; width: 14px;
-  background: #e4e6ea; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center;
-  justify-content: center; font-size: 12px; font-weight: 700; color: #4b5366; }
+/* Het label staat in de ruimte links van de nummers, over de tien rijen. */
+li.corona.eerste::before { content: "corona: apart geteld"; position: absolute; left: -5px; top: 0; height: 1000%; width: 14px;
+  writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #4b5366; }
 .kop div { gap: 4px; }
 .kop b, .kop u { width: auto; font-size: 12px; font-stretch: 78%; }
 .kop u { color: #737b8e; font-weight: 400; }
