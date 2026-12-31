@@ -105,6 +105,10 @@ u { text-decoration: none; width: 22px; text-align: right; font-size: 13px; colo
 li.onze span, li.onze b, li.onze u { color: #434baa; font-weight: 800; }
 footer { font-family: Literata, serif; font-size: 13px; color: #4b5366; margin-top: 8px; }
 li.corona { background: #e4e6ea; }
+li.corona.eerste { position: relative; }
+li.corona.eerste::before { content: "corona: apart geteld"; position: absolute; right: 100%; top: 0; height: 1000%; width: 14px;
+  background: #e4e6ea; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center;
+  justify-content: center; font-size: 12px; font-weight: 700; color: #4b5366; }
 .kop div { gap: 4px; }
 .kop b, .kop u { width: auto; font-size: 12px; font-stretch: 78%; }
 .kop u { color: #737b8e; font-weight: 400; }
@@ -143,7 +147,7 @@ def page(rows, year):
     corona = [row for row in rows if is_corona(row["woord"])]
     # Onderaan de vierde kolom, in een grijs vak: de coronawoorden.
     apart = "".join(
-        f'<li class="corona"><i>{number}</i><span>{html.escape(row["woord"])}</span>'
+        f'<li class="corona{" eerste" if number == 1 else ""}"><i>{number}</i><span>{html.escape(row["woord"])}</span>'
         f"<u>{row['gebruikelijk']}</u><b>{row[f'beurten_{year}']}</b></li>"
         for number, row in enumerate(corona[:10], start=1)
     )
@@ -158,7 +162,7 @@ def page(rows, year):
 <h1>Verdwenen woorden in de Tweede Kamer {year}</h1>
 <p>Hoogstens een derde zo vaak als normaal. Normaal: het gemiddelde van {FIRST_YEAR}–{year - 1}, omgerekend naar {year}.</p>
 <section class="boven"><h2>Selectie van 5 verdwenen woorden ({FIRST_YEAR}–{year})</h2><div class="vijf">{selected}</div></section>
-<section class="lijst"><h2>Top 90, grijs: corona</h2>{COLUMN_HEADS.replace("{year}", str(year))}<ol>{items}{apart}</ol></section>
+<section class="lijst"><h2>De top 90</h2>{COLUMN_HEADS.replace("{year}", str(year))}<ol>{items}{apart}</ol></section>
 <footer>Bron: verslagen van de Tweede Kamer uit heel {year}: plenaire debatten, commissiedebatten, wetgevings- en
 notaoverleggen, het vragenuur en de regeling van werkzaamheden. Namen zijn weggelaten. Geteld zijn beurten: een woord
 telt één keer per beurt.</footer>
