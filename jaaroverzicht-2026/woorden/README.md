@@ -49,12 +49,14 @@ De lettertypen in `fonts/` zijn Archivo en Literata, onder de SIL Open Font Lice
 
 ```
 uv run opkomend.py --verslagen verslagen --year 2026 --verdwenen
-uv run visualisatie.py --data verdwenen-2026.csv --verdwenen --out top100-verdwenen.png
+uv run --with playwright playwright install chromium   # eenmalig
+uv run plaat.py --data verdwenen-2026.csv
 ```
 
 Een woord is verdwenen als het in het jaar, per 10.000 beurten, hoogstens een derde zo vaak viel als gemiddeld in
 2018 tot en met het jaar ervoor, terwijl dat gemiddelde goed is voor minstens 25 beurten in het jaar. De volgorde is
-die van het grootste tekort in beurten. Namen zijn op dezelfde manier weggelaten als bij de opkomende woorden.
+die van het grootste tekort in beurten. Namen zijn op dezelfde manier weggelaten als bij de opkomende woorden. De vijf woorden met een lijn in de
+afbeelding zijn met de hand gekozen (`SELECTION` in `plaat.py`).
 
 ## Met de hand
 
