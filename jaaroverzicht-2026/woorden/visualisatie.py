@@ -24,6 +24,8 @@ from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Wedge
 
 # Met de hand gekozen uit de lijst.
 SELECTION = ["modellenwerkelijkheid", "vraagcreatie", "hyperfocus", "netbewust", "middenmachten"]
+# Idem voor de verdwenen woorden.
+GONE_SELECTION = ["minimumloon", "witwassen", "pensioenen", "biomassa", "belastingontwijking"]
 FIRST_YEAR = 2018
 # De lettertypen van bipolariteit.org (Open Font License, zie fonts/).
 FONTS = Path(__file__).resolve().parent / "fonts"
@@ -50,7 +52,10 @@ def person(axes, x, y):
     axes.add_patch(Wedge((x - 6, y + 7), 6.5, 180, 360, color=GREY, lw=0))
 
 
-def draw(words, year, target):
+def draw(words, year, target, gone=False):
+    selection = GONE_SELECTION if gone else SELECTION
+    title = "Verdwenen woorden" if gone else "Opkomende woorden"
+    rule = "Hoogstens een derde van" if gone else "Minstens drie keer zo vaak als"
     sns.set_theme()  # de standaardstijl van seaborn
     figure = plt.figure(figsize=(SIZE / 100, SIZE / 100), dpi=100, facecolor="white")
     page = figure.add_axes((0, 0, 1, 1))
@@ -62,12 +67,19 @@ def draw(words, year, target):
         face = FontProperties(fname=FONTS / f"{font}.ttf", size=points(size))
         page.text(x, y, value, fontproperties=face, color=colour, va="center", **options)
 
-    text(30, 30, f"Opkomende woorden in de Tweede Kamer, {year}", 28, font=HEADING)
-    text(30, 58, f"Minstens drie keer zo vaak als gemiddeld in {FIRST_YEAR}–{year - 1}", 14, GREY, font=PROSE)
+    text(30, 30, f"{title} in de Tweede Kamer, {year}", 28, font=HEADING)
+    text(
+        30,
+        58,
+        f"{rule} gemiddeld in {FIRST_YEAR}–{year - 1}. Cijfers: beurten en sprekers in {year}",
+        14,
+        GREY,
+        font=PROSE,
+    )
 
-    text(30, 92, f"Selectie van 5 trending woorden ({FIRST_YEAR}–{year})", 16, font=HEADING)
+    text(30, 92, f"Selectie van 5 woorden ({FIRST_YEAR}–{year})", 16, font=HEADING)
     years = list(range(FIRST_YEAR, year + 1))
-    for column, word in enumerate(SELECTION):
+    for column, word in enumerate(selection):
         row = words.loc[word]
         x = 30 + column * 196
         text(x, 118, word, 14)
@@ -77,7 +89,7 @@ def draw(words, year, target):
         line.plot(years[-1], values[-1], "o", color=BLUE, markersize=5, clip_on=False)
         line.set_ylim(-values.max() * 0.15, values.max() * 1.15)
         line.axis("off")  # sparkline: alleen het verloop
-        text(x, 224, f"{row[f'beurten_{year}']} beurten, {row['sprekers']} sprekers", 12, GREY)
+        text(x, 224, f"{int(row[f'beurten_{year}'])} beurten, {int(row['sprekers'])} sprekers", 12, GREY)
 
     text(30, 262, "Top 100", 16, font=HEADING)
     width = (SIZE - 60) / 4
@@ -90,11 +102,11 @@ def draw(words, year, target):
         left = 30 + column * width
         right = left + width - 16
         y = 294 + line_number * 26.8
-        colour = BLUE if word in SELECTION else INK
+        colour = BLUE if word in selection else INK
         text(left + 20, y, index + 1, 10, GREY, ha="right")
         text(left + 24, y, word, 11.5 if len(word) > 20 else 13, colour)
-        text(right - 30, y, row[f"beurten_{year}"], 12, colour, ha="right")
-        text(right, y, row["sprekers"], 12, GREY, ha="right")
+        text(right - 30, y, int(row[f"beurten_{year}"]), 12, colour, ha="right")
+        text(right, y, int(row["sprekers"]), 12, GREY, ha="right")
 
     text(
         30,
@@ -118,10 +130,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", type=Path, default=Path("opkomend-2026.csv"), help="uitvoer van opkomend.py")
     parser.add_argument("--year", type=int, default=2026, help="kalenderjaar (%(default)s)")
+    parser.add_argument("--verdwenen", action="store_true", help="de afbeelding van de verdwenen woorden")
     parser.add_argument("--out", type=Path, default=Path("top100.png"), help="afbeelding (%(default)s)")
     args = parser.parse_args()
     # Zonder keep_default_na=False zou een woord als 'nan' of 'null' als ontbrekend worden gelezen.
-    draw(pd.read_csv(args.data, index_col="woord", keep_default_na=False), args.year, args.out)
+    draw(pd.read_csv(args.data, index_col="woord", keep_default_na=False), args.year, args.out, args.verdwenen)
 
 
 if __name__ == "__main__":
