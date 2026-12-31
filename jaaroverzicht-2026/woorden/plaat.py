@@ -3,7 +3,7 @@
 # dependencies = ["playwright>=1.50"]
 # ///
 """
-Tekent de afbeelding van 2048 x 2048 met de top 100 van verdwenen woorden, uit de uitvoer van `opkomend.py --verdwenen`.
+Tekent de afbeelding van 2048 x 2048 met de top 90 van verdwenen woorden, met de coronawoorden apart,, uit de uitvoer van `opkomend.py --verdwenen`.
 De afbeelding wordt als HTML opgemaakt en met Chromium vastgelegd.
 
 Gebruik (eenmalig vooraf: `uv run --with playwright playwright install chromium`):
@@ -20,6 +20,49 @@ from playwright.sync_api import sync_playwright
 
 # Met de hand gekozen uit de lijst.
 SELECTION = ["minimumloon", "witwassen", "pensioenen", "biomassa", "belastingontwijking"]
+# Coronawoorden staan apart onderaan: alles met een van deze delen, en de woorden die met de hand zijn ingedeeld.
+CORONA_PARTS = ("corona", "covid", "vaccin", "besmet")
+CORONA = {
+    "tolken",
+    "verpleeghuizen",
+    "horeca",
+    "verpleeghuiszorg",
+    "thuiswerken",
+    "specialist",
+    "ziekenhuiszorg",
+    "virus",
+    "testen",
+    "omt",
+    "ggd",
+    "pandemie",
+    "mondkapjes",
+    "lockdown",
+    "golf",
+    "avondklok",
+    "test",
+    "beschermingsmiddelen",
+    "persconferentie",
+    "contactonderzoek",
+    "steunpakket",
+    "steunpakketten",
+    "quarantaine",
+    "ventilatie",
+    "ziekenhuisopnames",
+    "prik",
+    "prikken",
+    "testcapaciteit",
+    "ic's",
+    "mondkapje",
+    "ic-capaciteit",
+    "uitbraak",
+    "ic-bedden",
+    "intensive",
+    "opnames",
+    "tvl",
+    "infectie",
+    "infecties",
+    "oversterfte",
+}
 FIRST_YEAR = 2018
 SIZE = 1024  # in CSS-pixels; de afbeelding is twee keer zo groot
 HERE = Path(__file__).resolve().parent
@@ -61,67 +104,20 @@ span { flex: 1; } b { font-weight: 600; color: #4b5366; font-size: 14px; }
 u { text-decoration: none; width: 22px; text-align: right; font-size: 13px; color: #737b8e; }
 li.onze span, li.onze b, li.onze u { color: #434baa; font-weight: 800; }
 footer { font-family: Literata, serif; font-size: 13px; color: #4b5366; margin-top: 8px; }
+li.corona { background: #e4e6ea; }
+.kop div { gap: 4px; }
+.kop b, .kop u { width: auto; font-size: 12px; font-stretch: 78%; }
+.kop u { color: #737b8e; font-weight: 400; }
+li b { width: 30px; text-align: right; }
+li u { width: 30px; }
 """
 
-# Kopje boven elke kolom: een tekstballonnetje (beurten) en een poppetje (sprekers).
-COLUMN_HEADS = """<div class="kop">
-<div>
-<b>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<path d="M2.5 2h11A1.5 1.5 0 0 1 15 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3h-1A1.5 1.5 0 0 1 1 9.5v-6A1.5 1.5 0 0 1 2.5 2z" fill="#4b5366"/>
-</svg>
-</b>
-<u>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<circle cx="8" cy="4.5" r="3.2" fill="#737b8e"/>
-<path d="M2 15c0-3.6 2.7-6 6-6s6 2.4 6 6z" fill="#737b8e"/>
-</svg>
-</u>
-</div>
-<div>
-<b>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<path d="M2.5 2h11A1.5 1.5 0 0 1 15 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3h-1A1.5 1.5 0 0 1 1 9.5v-6A1.5 1.5 0 0 1 2.5 2z" fill="#4b5366"/>
-</svg>
-</b>
-<u>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<circle cx="8" cy="4.5" r="3.2" fill="#737b8e"/>
-<path d="M2 15c0-3.6 2.7-6 6-6s6 2.4 6 6z" fill="#737b8e"/>
-</svg>
-</u>
-</div>
-<div>
-<b>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<path d="M2.5 2h11A1.5 1.5 0 0 1 15 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3h-1A1.5 1.5 0 0 1 1 9.5v-6A1.5 1.5 0 0 1 2.5 2z" fill="#4b5366"/>
-</svg>
-</b>
-<u>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<circle cx="8" cy="4.5" r="3.2" fill="#737b8e"/>
-<path d="M2 15c0-3.6 2.7-6 6-6s6 2.4 6 6z" fill="#737b8e"/>
-</svg>
-</u>
-</div>
-<div>
-<b>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<path d="M2.5 2h11A1.5 1.5 0 0 1 15 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3h-1A1.5 1.5 0 0 1 1 9.5v-6A1.5 1.5 0 0 1 2.5 2z" fill="#4b5366"/>
-</svg>
-</b>
-<u>
-<svg viewBox="0 0 16 16" width="14" height="14">
-<circle cx="8" cy="4.5" r="3.2" fill="#737b8e"/>
-<path d="M2 15c0-3.6 2.7-6 6-6s6 2.4 6 6z" fill="#737b8e"/>
-</svg>
-</u>
-</div>
-</div>"""
+# Kopje boven elke kolom: het gebruikelijke aantal beurten en dat van dit jaar.
+COLUMN_HEADS = '<div class="kop">' + "<div><u>normaal</u><b>{year}</b></div>" * 4 + "</div>"
 
 
-def plural(count, one, many):
-    return f"{count} {one if str(count) == '1' else many}"
+def is_corona(word):
+    return word in CORONA or any(part in word for part in CORONA_PARTS)
 
 
 def sparkline(row, years):
@@ -141,22 +137,28 @@ def page(rows, year):
     by_word = {row["woord"]: row for row in rows}
     selected = "".join(
         f"<div><strong>{word}</strong>{sparkline(by_word[word], years)}<em>"
-        f"{plural(by_word[word][f'beurten_{year}'], 'beurt', 'beurten')} · "
-        f"{plural(by_word[word]['sprekers'], 'spreker', 'sprekers')}</em></div>"
+        f"{by_word[word][f'beurten_{year}']} beurten, normaal {by_word[word]['gebruikelijk']}</em></div>"
         for word in SELECTION
+    )
+    corona = [row for row in rows if is_corona(row["woord"])]
+    # Onderaan de vierde kolom, in een grijs vak: de coronawoorden.
+    apart = "".join(
+        f'<li class="corona"><i>{number}</i><span>{html.escape(row["woord"])}</span>'
+        f"<u>{row['gebruikelijk']}</u><b>{row[f'beurten_{year}']}</b></li>"
+        for number, row in enumerate(corona[:10], start=1)
     )
     items = "".join(
         f'<li class="{"onze" if row["woord"] in SELECTION else ""}"><i>{number}</i>'
-        f"<span>{html.escape(row['woord'])}</span><b>{row[f'beurten_{year}']}</b><u>{row['sprekers']}</u></li>"
-        for number, row in enumerate(rows[:100], start=1)
+        f"<span>{html.escape(row['woord'])}</span><u>{row['gebruikelijk']}</u><b>{row[f'beurten_{year}']}</b></li>"
+        for number, row in enumerate([row for row in rows if not is_corona(row["woord"])][:90], start=1)
     )
     logo = (HERE / "beeldmerk.svg").as_uri()
     return f"""<!doctype html><meta charset="utf-8"><style>{FONT_CSS}{CSS}</style>
 <header><img src="{logo}">Bipolariteit<small>bipolariteit.org</small></header>
 <h1>Verdwenen woorden in de Tweede Kamer {year}</h1>
-<p>Hoogstens een derde zo vaak als gemiddeld in {FIRST_YEAR}–{year - 1}. Cijfers: aantal beurten en aantal sprekers in {year}.</p>
+<p>Hoogstens een derde zo vaak als normaal. Normaal: het gemiddelde van {FIRST_YEAR}–{year - 1}, omgerekend naar {year}.</p>
 <section class="boven"><h2>Selectie van 5 verdwenen woorden ({FIRST_YEAR}–{year})</h2><div class="vijf">{selected}</div></section>
-<section class="lijst"><h2>De top 100</h2>{COLUMN_HEADS}<ol>{items}</ol></section>
+<section class="lijst"><h2>Top 90, grijs: corona</h2>{COLUMN_HEADS.replace("{year}", str(year))}<ol>{items}{apart}</ol></section>
 <footer>Bron: verslagen van de Tweede Kamer uit heel {year}: plenaire debatten, commissiedebatten, wetgevings- en
 notaoverleggen, het vragenuur en de regeling van werkzaamheden. Namen zijn weggelaten. Geteld zijn beurten: een woord
 telt één keer per beurt.</footer>

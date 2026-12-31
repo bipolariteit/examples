@@ -56,7 +56,8 @@ uv run plaat.py --data verdwenen-2026.csv
 Een woord is verdwenen als het in het jaar, per 10.000 beurten, hoogstens een derde zo vaak viel als gemiddeld in
 2018 tot en met het jaar ervoor, terwijl dat gemiddelde goed is voor minstens 25 beurten in het jaar. De volgorde is
 die van het grootste tekort in beurten. Namen zijn op dezelfde manier weggelaten als bij de opkomende woorden. De vijf woorden met een lijn in de
-afbeelding zijn met de hand gekozen (`SELECTION` in `plaat.py`).
+afbeelding zijn met de hand gekozen (`SELECTION` in `plaat.py`). De afbeelding toont de top 90 en apart de top 10 van coronawoorden
+(`CORONA` en `CORONA_PARTS` in `plaat.py`, met de hand ingedeeld).
 
 ## Met de hand
 
