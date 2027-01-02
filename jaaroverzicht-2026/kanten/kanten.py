@@ -13,7 +13,7 @@ Het labelen van de argumenten is gedaan door een taalmodel en is hier niet na te
 
 Gebruik:
     uv run kanten.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run kanten.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run kanten.py
 """
 
 import argparse
@@ -21,6 +21,9 @@ import logging
 
 import numpy as np
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +43,9 @@ def sides(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", required=True, help="map of URL met kanten-argumenten.json")
+    parser.add_argument(
+        "--data", default=DATA_URL, help="map of URL met kanten-argumenten.json; standaard de versie op Zenodo"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     data = pd.read_json(f"{args.data.rstrip('/')}/kanten-argumenten.json", typ="series", convert_axes=False)

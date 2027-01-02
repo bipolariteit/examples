@@ -4,8 +4,10 @@ De cijfers van het onderdeel "Hip in de Kamer" van
 [De staat van het parlement 2026](https://bipolariteit.org/staat-van-het-parlement/2026/).
 
 ```
-uv run woorden.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run woorden.py
 ```
+
+De data komt standaard van [Zenodo](https://zenodo.org/records/25686392); met `--data <map of URL>` leest het script een andere kopie.
 
 ## Data
 

@@ -11,13 +11,16 @@ ook per 10.000 beurten van dat jaar. Met --woord is elk ander woord na te slaan.
 
 Gebruik:
     uv run woorden.py --year 2026 --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run woorden.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht --woord datacenter
+    uv run woorden.py --woord datacenter
 """
 
 import argparse
 import logging
 
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 # De woorden van het rapport: config/top10-year.toml, sectie [hip], in de pijplijn van bipolariteit.org.
 REPORT_WORDS = ["modellenwerkelijkheid", "vraagcreatie", "hyperfocus", "netbewust", "middenmachten"]
@@ -38,7 +41,11 @@ def load(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--year", type=int, default=2026, help="kalenderjaar (default 2026)")
-    parser.add_argument("--data", required=True, help="map of URL met de bestanden van bipolariteit-data")
+    parser.add_argument(
+        "--data",
+        default=DATA_URL,
+        help="map of URL met de bestanden van bipolariteit-data; standaard de versie op Zenodo",
+    )
     parser.add_argument("--woord", action="append", help="ander woord om na te slaan; mag vaker")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")

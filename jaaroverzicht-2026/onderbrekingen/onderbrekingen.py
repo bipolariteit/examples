@@ -15,7 +15,7 @@ Bewindslieden met minder dan 10 uur aan het woord vallen af, Kamerleden met mind
 
 Gebruik:
     uv run onderbrekingen.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run onderbrekingen.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run onderbrekingen.py
 """
 
 import argparse
@@ -24,6 +24,9 @@ import logging
 from pathlib import Path
 
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 CAP_SECONDS = 180 * 60
 MIN_HOURS = {"bewindspersoon": 10, "kamerlid": 3}
@@ -158,7 +161,9 @@ def analyse(debates, events):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", required=True, help="map of URL met de microfoonbestanden")
+    parser.add_argument(
+        "--data", default=DATA_URL, help="map of URL met de microfoonbestanden; standaard de versie op Zenodo"
+    )
     parser.add_argument("--out", type=Path, default=Path("onderbrekingen.json"))
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
