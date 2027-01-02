@@ -11,7 +11,7 @@ duurde; een debat over middernacht telt ook bij de uren na middernacht.
 
 Gebruik:
     uv run klok.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run klok.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run klok.py
 """
 
 import argparse
@@ -20,6 +20,9 @@ import logging
 from pathlib import Path
 
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 # Debatvormen die in het rapport als plenair tellen; alle andere zijn commissiedebatten.
 PLENARY = {"Plenair debat", "Vragenuur", "Interpellatiedebat"}
@@ -50,7 +53,9 @@ def clock(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", required=True, help="map of URL met debatten-tijden.csv")
+    parser.add_argument(
+        "--data", default=DATA_URL, help="map of URL met debatten-tijden.csv; standaard de versie op Zenodo"
+    )
     parser.add_argument("--out", type=Path, default=Path("klok.json"))
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")

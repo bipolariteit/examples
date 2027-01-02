@@ -12,7 +12,7 @@ wie er sprak en beleidsterrein (elk terrein een eigen knoop, Overig alleen wat d
 
 Gebruik:
     uv run debatuur.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run debatuur.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run debatuur.py
 """
 
 import argparse
@@ -21,6 +21,9 @@ import logging
 from pathlib import Path
 
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 SPEAKERS = ("Kamerleden", "Bewindslieden", "Voorzitter")
 
@@ -58,7 +61,9 @@ def flows(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", required=True, help="map of URL met debatuur-verdeling.csv")
+    parser.add_argument(
+        "--data", default=DATA_URL, help="map of URL met debatuur-verdeling.csv; standaard de versie op Zenodo"
+    )
     parser.add_argument("--out", type=Path, default=Path("debatuur.json"))
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")

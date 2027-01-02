@@ -18,7 +18,9 @@ Map `jaaroverzicht/` van [bipolariteit-data](https://github.com/bipolariteit/bip
 ## Draaien
 
 ```
-uv run debatten.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run debatten.py
 ```
+
+Het script haalt de data standaard van [Zenodo](https://zenodo.org/records/25686392); met `--data <map of URL>` leest het een andere kopie.
 
 Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `debatten.json` en toont de tien langste debatten.

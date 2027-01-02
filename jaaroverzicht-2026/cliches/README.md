@@ -42,7 +42,9 @@ omdat de tekst niet in de openbare data zit. Alles daarna wel: de aantallen per 
 ## Draaien
 
 ```
-uv run cliches.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+uv run cliches.py --year 2026
 ```
+
+Het script haalt de data standaard van [Zenodo](https://zenodo.org/records/25686392); met `--data <map of URL>` leest het een andere kopie.
 
 Nodig: [uv](https://docs.astral.sh/uv/); de afhankelijkheden staan bovenin het script. Schrijft `cliches.json` en toont de twee lijsten.

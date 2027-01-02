@@ -12,7 +12,7 @@ pieken. De uitvoer is een JSON-lijst en twee kaartjes met de genummerde pieken.
 
 Gebruik:
     uv run pieken.py --year 2026 --data ../../../data/export/gepubliceerd/jaaroverzicht --top 7
-    uv run pieken.py --year 2026 --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run pieken.py --year 2026
 """
 
 import argparse
@@ -28,6 +28,9 @@ from scipy.ndimage import gaussian_filter, maximum_filter
 
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 BINS, SIGMA, PEAK_SIZE = 600, 4.0, 15
 logger = logging.getLogger(__name__)
@@ -136,7 +139,11 @@ def draw(path, xy, in_year, peaks, title):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--year", type=int, required=True, help="kalenderjaar")
-    parser.add_argument("--data", required=True, help="map of URL met kaart-beurten.csv.gz en kaart-gebieden.json")
+    parser.add_argument(
+        "--data",
+        default=DATA_URL,
+        help="map of URL met kaart-beurten.csv.gz en kaart-gebieden.json; standaard de versie op Zenodo",
+    )
     parser.add_argument("--top", type=int, default=7, help="aantal pieken (default 7)")
     parser.add_argument("--out", type=Path, default=Path("."), help="map voor de uitvoer (default: hier)")
     args = parser.parse_args()

@@ -10,7 +10,7 @@ onderwerp, de tijden en wie er sprak (als nummer).
 
 Gebruik:
     uv run debatten.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run debatten.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run debatten.py
 """
 
 import argparse
@@ -21,6 +21,9 @@ from datetime import timedelta
 from pathlib import Path
 
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 # Debatvormen zonder eigen onderwerp: die doen niet mee.
 DEBATE_FORMAT = re.compile(
@@ -73,7 +76,9 @@ def longest(rows, year, n=10):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", required=True, help="map of URL met debatten.csv.gz")
+    parser.add_argument(
+        "--data", default=DATA_URL, help="map of URL met debatten.csv.gz; standaard de versie op Zenodo"
+    )
     parser.add_argument("--year", type=int, default=2026)
     parser.add_argument("--out", type=Path, default=Path("debatten.json"))
     args = parser.parse_args()

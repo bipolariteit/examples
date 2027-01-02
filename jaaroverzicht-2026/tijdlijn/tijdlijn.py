@@ -10,7 +10,7 @@ het einde.
 
 Gebruik:
     uv run tijdlijn.py --data ../../../data/export/gepubliceerd/jaaroverzicht
-    uv run tijdlijn.py --data https://cdn.jsdelivr.net/gh/bipolariteit/bipolariteit-data@main/jaaroverzicht
+    uv run tijdlijn.py
 """
 
 import argparse
@@ -20,6 +20,9 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+
+# De vastgelegde data van het jaarrapport 2026 op Zenodo (10.5281/zenodo.25526433, deze versie verandert niet).
+DATA_URL = "https://zenodo.org/records/25686392/files"
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +55,9 @@ def weeks(rows, year):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", required=True, help="map of URL met debatten.csv.gz")
+    parser.add_argument(
+        "--data", default=DATA_URL, help="map of URL met debatten.csv.gz; standaard de versie op Zenodo"
+    )
     parser.add_argument("--year", type=int, default=2026)
     parser.add_argument("--out", type=Path, default=Path("tijdlijn.json"))
     args = parser.parse_args()
